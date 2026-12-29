@@ -1,6 +1,13 @@
 import { CAMINHOS, ligados } from './config.js'; import { GORJETAS } from './gorjetas.js'; import { comSlippage, foraCompra, foraVenda, instrucoesCompra, instrucoesVenda } from './mercado.js'; import { livreCompra, livreVenda } from './geral.js'; import { RECOMPRA, avancaNonce, limite, manda, preco } from './pump.js'; import { b64, mensagem, transacao } from './tx.js';
 const um = (l) => l[Math.floor(Math.random() * l.length)]; // Calculo pedido conforme quantos mercados a ordem atravessa. Medido em 28/12/2026: o maior foi 98 mil com um, 361 mil com dois, 494 mil com tres.
+// Marca contra sanduiche: a Jito e a Harmonic recusam pacote que ponha alguem na frente de uma ordem com esta conta. Ela nao existe na rede, nao custa nada e tem de ser a primeira conta da primeira instrucao de calculo (docs.jito.wtf, docs.harmonic.gg). A da Aura vale so na rota dela.
+export const MARCA = 'jitodontfront111111111111111111111111111111'; export const MARCA_AURA = 'auradontfront111111111111111111111111111123';
 const CALCULO = [0, 300000, 550000, 850000, 1100000]; export const lamports = (sol) => BigInt(Math.round(sol * 1e9));
+// Uma ordem tem no maximo 1.232 bytes. A marca pesa 33: com a protecao do preset desligada ela sai antes de qualquer rota, e nada muda para quem ja cabia; ligada, e a ultima a sair. Depois vai saindo a rota de menor gorjeta.
+export function queCabe(cfg, todos, faz) {
+  const ids = [...todos].sort((a, b) => cfg[`${b}_gorjeta`] - cfg[`${a}_gorjeta`]); let marca = cfg.marca_mev !== false;
+  for (;;) { const msg = faz(ids, marca ? [MARCA, ...(cfg.protegida && ids.includes('aura') ? [MARCA_AURA] : [])] : []); if (msg.length + 65 <= 1232) return { caminhos: ids, msg }; if (marca && (!cfg.protegida || ids.length === 1)) marca = false; else if (ids.length === 1) throw Object.assign(new Error('This order is too big for the network'), { grande: true }); else ids.pop(); }
+}
 // "todos": uma ordem com todas as gorjetas. "vencedor": uma por caminho, presas ao mesmo nonce, entao so uma pode entrar.
 export async function montaOrdem(cfg, { lado, mercado: k, dono, sol, tokens, blockhash, nonce, troca }) {
   if (k.erro) throw new Error(k.erro); const base = { mint: k.mint, prog: k.prog, dono, recompra: um(k.recompra?.length ? k.recompra : RECOMPRA) }; let miolo; let espera;
@@ -11,7 +18,7 @@ export async function montaOrdem(cfg, { lado, mercado: k, dono, sol, tokens, blo
   const casa = cfg.casa ? ((lado === 'compra' ? lamports(sol) : espera) * BigInt(cfg.casa.bps)) / 10000n : 0n; if (casa > 0n) miolo = [...miolo, manda(dono, cfg.casa.carteira, casa)];
   const paga = (id) => manda(dono, um(GORJETAS[id]), lamports(Math.max(cfg[`${id}_gorjeta`], CAMINHOS[id].minimo))); const cu = Math.max(cfg.limite_calculo, k.tipo === 'geral' ? CALCULO[Math.min(4, troca.saltos)] : k.tipo === 'fora' ? 450000 : k.passos ? 90000 + 90000 * k.passos.length : 0);
   // Ordem que passa por varios mercados e maior: se nao couber com todas as gorjetas, sai primeiro o caminho da menor.
-  const faz = (todos, hash, antes = []) => { const ids = [...todos].sort((a, b) => cfg[`${b}_gorjeta`] - cfg[`${a}_gorjeta`]); for (;;) { const msg = mensagem(dono, [...antes, limite(cu), preco(cfg.prioridade_sol, cu), ...miolo, ...ids.map(paga)], hash, troca?.tabelas); if (msg.length + 65 <= 1232 || ids.length === 1) { if (msg.length + 65 > 1232) throw Object.assign(new Error('This order is too big for the network'), { grande: true }); return { caminhos: ids, msg }; } ids.pop(); } };
+  const faz = (todos, hash, antes = []) => queCabe(cfg, todos, (ids, marcas) => mensagem(dono, [...antes, limite(cu, marcas), preco(cfg.prioridade_sol, cu), ...miolo, ...ids.map(paga)], hash, troca?.tabelas));
   const cam = ligados(cfg); if (cfg.envio_gorjeta === 'todos') return { espera, casa, ordens: [faz(cam, blockhash)] }; if (!nonce) throw new Error('Paying only the winner needs a nonce account'); return { espera, casa, ordens: cam.map((id) => faz([id], nonce.valor, [avancaNonce(nonce.conta, dono)])) };
 }
 export const semAssinar = (msg) => b64(transacao(msg));

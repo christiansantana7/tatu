@@ -25,7 +25,7 @@ export const temSaida = (c, tokens) => (tokens * c.vSol) / (c.vTok + tokens) <= 
 export function maximoVendavel(c, tokens) { if (temSaida(c, tokens)) return tokens; if (c.rSol >= c.vSol) return tokens; const t = (c.rSol * c.vTok) / (c.vSol - c.rSol); return (t * 995n) / 1000n; }
 export const comSlippage = (v, pct) => (v * BigInt(Math.round((100 - pct) * 100))) / 10000n;
 
-export const limite = (cu) => ({ programa: CALCULO, contas: [], dados: Uint8Array.from([2, ...u32(cu)]) });
+export const limite = (cu, marcas = []) => ({ programa: CALCULO, contas: marcas.map((m) => [m, 0, 0]), dados: Uint8Array.from([2, ...u32(cu)]) });
 export const preco = (sol, cu) => ({ programa: CALCULO, contas: [], dados: Uint8Array.from([3, ...u64(Math.floor((sol * 1e15) / cu))]) });
 export const manda = (de, para, lamports) => ({ programa: SISTEMA, contas: [[de, 1, 1], [para, 1, 0]], dados: Uint8Array.from([...u32(2), ...u64(lamports)]) });
 export const avancaNonce = (conta, dono) => ({ programa: SISTEMA, contas: [[conta, 1, 0], ['SysvarRecentB1ockHashes11111111111111111111', 0, 0], [dono, 0, 1]], dados: u32(4) });

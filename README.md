@@ -15,6 +15,12 @@ Axiom does not authorize programs that change its site and can suspend accounts.
 
 What this does not protect you from: trading does not ask for a password, so anyone using your Chrome can buy and sell, and a virus that reads Chrome's files can reach the key. Use a wallet just for trading.
 
+## MEV protection and Turbo
+
+- Every order carries a free mark: Jito refuses any bundle that puts someone in front of you. It does not stop a sandwich made outside a bundle.
+- MEV Mode on your Axiom preset is respected. Reduced only uses routes that skip validators flagged for sandwiching. Secure only uses Jito.
+- P3 is Turbo: the order pays the whole priority and bribe you set there when other people are trading the same coin right now. With nobody around, it goes out cheap.
+
 ## What is in here
 
 - `src/core`: markets, order building and the vault.
