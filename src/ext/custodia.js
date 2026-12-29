@@ -1,0 +1,9 @@
+// Trava de custodia: ninguem alem da pessoa pode ter a chave dela, nunca. A chave entra, assina e fica no Chrome da pessoa. Todo pedido que a extensao faz a internet passa por aqui antes: se levar uma chave, em qualquer escrita, ele nao sai. Protege ate de erro nosso numa versao futura.
+import { para58 } from '../core/tx.js';
+const segredos = new Set(); const b64 = (b) => btoa(String.fromCharCode(...b)); const url64 = (t) => t.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+// Uma chave, em todas as formas em que ela costuma ser escrita: a de 32 e a de 64 bytes, em base58, base64, hexadecimal e lista.
+export function naoSai(semente, publica) { for (const b of [semente, ...(publica ? [Uint8Array.from([...semente, ...publica])] : [])]) { const x = b64(b); for (const t of [para58(b), x.replace(/=+$/, ''), url64(x), encodeURIComponent(x), hex(b), [...b].join(','), [...b].join(', ')]) segredos.add(t); } }
+export const naoSaiTexto = (t) => { if (typeof t === 'string' && t.length >= 8) for (const x of [t, encodeURIComponent(t), url64(t)]) segredos.add(x); };
+const tem = (t) => { if (!t) return false; for (const s of segredos) if (t.includes(s)) return true; return false; };
+export const levaChave = (u, o = {}) => { const corpo = o.body; const b = typeof corpo === 'string' ? corpo : corpo instanceof URLSearchParams ? corpo.toString() : corpo instanceof Uint8Array || corpo instanceof ArrayBuffer ? new TextDecoder('latin1').decode(corpo) : corpo ? String(corpo) : ''; const h = o.headers ? JSON.stringify(o.headers instanceof Headers ? [...o.headers] : o.headers) : ''; return tem(typeof u === 'string' ? u : u?.url || String(u)) || tem(b) || tem(h); };
+const solta = globalThis.fetch.bind(globalThis); globalThis.fetch = (u, o) => (levaChave(u, o) ? Promise.reject(new Error('Bloqueado: este pedido levaria uma chave')) : solta(u, o));

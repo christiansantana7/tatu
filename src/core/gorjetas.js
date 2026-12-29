@@ -1,0 +1,87 @@
+// Carteiras de gorjeta publicadas por servico, copiadas de github.com/kurosaki-sol/Solana-Tx-providers em 27/12/2026. Conferir com o servico antes de usar dinheiro.
+export const GORJETAS = {
+ "jito": [
+  "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+  "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+  "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+  "ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49",
+  "DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh",
+  "ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt",
+  "DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL",
+  "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT"
+ ],
+ "astralane": [
+  "astrazznxsGUhWShqgNtAdfrzP2G83DzcWVJDxwV9bF",
+  "astra4uejePWneqNaJKuFFA8oonqCE1sqF6b45kDMZm",
+  "astra9xWY93QyfG6yM8zwsKsRodscjQ2uU2HKNL5prk",
+  "astraRVUuTHjpwEVvNBeQEgwYx9w9CFyfxjYoobCZhL",
+  "astraEJ2fEj8Xmy6KLG7B3VfbKfsHXhHrNdCQx7iGJK",
+  "astraubkDw81n4LuutzSQ8uzHCv4BhPVhfvTcYv8SKC",
+  "astraZW5GLFefxNPAatceHhYjfA1ciq9gvfEg2S47xk",
+  "astrawVNP4xDBKT7rAdxrLYiTSTdqtUr63fSMduivXK",
+  "AstrA1ejL4UeXC2SBP4cpeEmtcFPZVLxx3XGKXyCW6to",
+  "AsTra79FET4aCKWspPqeSFvjJNyp96SvAnrmyAxqg5b7",
+  "AstrABAu8CBTyuPXpV4eSCJ5fePEPnxN8NqBaPKQ9fHR",
+  "AsTRADtvb6tTmrsqULQ9Wji9PigDMjhfEMza6zkynEvV",
+  "AsTRAEoyMofR3vUPpf9k68Gsfb6ymTZttEtsAbv8Bk4d",
+  "AStrAJv2RN2hKCHxwUMtqmSxgdcNZbihCwc1mCSnG83W",
+  "Astran35aiQUF57XZsmkWMtNCtXGLzs8upfiqXxth2bz",
+  "AStRAnpi6kFrKypragExgeRoJ1QnKH7pbSjLAKQVWUum",
+  "ASTRaoF93eYt73TYvwtsv6fMWHWbGmMUZfVZPo3CRU9C"
+ ],
+ "flashblock": [
+  "FLaShB3iXXTWE1vu9wQsChUKq3HFtpMAhb8kAh1pf1wi",
+  "FLashhsorBmM9dLpuq6qATawcpqk1Y2aqaZfkd48iT3W",
+  "FLaSHJNm5dWYzEgnHJWWJP5ccu128Mu61NJLxUf7mUXU",
+  "FLaSHR4Vv7sttd6TyDF4yR1bJyAxRwWKbohDytEMu3wL",
+  "FLASHRzANfcAKDuQ3RXv9hbkBy4WVEKDzoAgxJ56DiE4",
+  "FLasHstqx11M8W56zrSEqkCyhMCCpr6ze6Mjdvqope5s",
+  "FLAShWTjcweNT4NSotpjpxAkwxUr2we3eXQGhpTVzRwy",
+  "FLasHXTqrbNvpWFB6grN47HGZfK6pze9HLNTgbukfPSk",
+  "FLAshyAyBcKb39KPxSzXcepiS8iDYUhDGwJcJDPX4g2B",
+  "FLAsHZTRcf3Dy1APaz6j74ebdMC6Xx4g6i9YxjyrDybR"
+ ],
+ "zeroslot": [
+  "6fQaVhYZA4w3MBSXjJ81Vf6W1EDYeUPXpgVQ6UQyU1Av",
+  "4HiwLEP2Bzqj3hM2ENxJuzhcPCdsafwiet3oGkMkuQY4",
+  "7toBU3inhmrARGngC7z6SjyP85HgGMmCTEwGNRAcYnEK",
+  "8mR3wB1nh4D6J9RUCugxUpc6ya8w38LPxZ3ZjcBhgzws",
+  "6SiVU5WEwqfFapRuYCndomztEwDjvS5xgtEof3PLEGm9",
+  "TpdxgNJBWZRL8UXF5mrEsyWxDWx9HQexA9P1eTWQ42p",
+  "D8f3WkQu6dCF33cZxuAsrKHrGsqGP2yvAHf8mX6RXnwf",
+  "GQPFicsy3P3NXxB5piJohoxACqTvWE9fKpLgdsMduoHE",
+  "Ey2JEr8hDkgN8qKJGrLf2yFjRhW7rab99HVxwi5rcvJE",
+  "4iUgjMT8q2hNZnLuhpqZ1QtiV8deFPy2ajvvjEpKKgsS",
+  "3Rz8uD83QsU8wKvZbgWAPvCNDU6Fy8TSZTMcPm3RB6zt",
+  "DiTmWENJsHQdawVUUKnUXkconcpW4Jv52TnMWhkncF6t",
+  "HRyRhQ86t3H4aAtgvHVpUJmw64BDrb61gRiKcdKUXs5c",
+  "Eb2KpSC8uMt9GmzyAEm5Eb1AAAgTjRaXWFjKyFXHZxF3",
+  "FCjUJZ1qozm1e8romw216qyfQMaaWKxWsuySnumVCCNe",
+  "ENxTEjSQ1YabmUpXAdCgevnHQ9MHdLv8tzFiuiYJqa13",
+  "6rYLG55Q9RpsPGvqdPNJs4z5WTxJVatMB8zV3WJhs5EK",
+  "Cix2bHfqPcKcM233mzxbLk14kSggUUiz2A87fJtGivXr",
+  "7y4whZmw388w1ggjToDLSBLv47drw5SUXcLk6jtmwixd",
+  "J9BMEWFbCBEjtQ1fG5Lo9kouX1HfrKQxeUxetwXrifBw",
+  "8U1JPQh3mVQ4F5jwRdFTBzvNRQaYFQppHQYoH38DJGSQ"
+ ],
+ "stellium": [
+  "ste11JV3MLMM7x7EJUM2sXcJC1H7F4jBLnP9a9PG8PH",
+  "ste11MWPjXCRfQryCshzi86SGhuXjF4Lv6xMXD2AoSt",
+  "ste11p5x8tJ53H1NbNQsRBg1YNRd4GcVpxtDw8PBpmb",
+  "ste11p7e2KLYou5bwtt35H7BM6uMdo4pvioGjJXKFcN",
+  "ste11TMV68LMi1BguM4RQujtbNCZvf1sjsASpqgAvSX",
+  "ste111J5Lq54fgZtmCYZTM8emu2UbeDeN9qwhs69hqA",
+  "ste113yP33KzDSqBFUErdbZJ3PGRojHToTPSthUkNTq",
+  "ste11681PDwyYiQUUtFNoujLY3tUqThLMY4yKJrxPtj",
+  "ste11eZvF5bebo6EVyGMJHV6LtPtx7e6TzNZtxPfXGy"
+ ],
+ "aura": [
+  "aura2NHPnnLkPWPXkcqeHkRisDT2b8vy76eMgXH6TsL",
+  "auraMDpDVVWxwrJDtBz3Nhog4WGtbrGK2v8y3Pda7ei",
+  "auraMkDXGTE678N8LX6cqSV5JJKDpgavVcubPudaVrs",
+  "auraSRE5x8CMKbPKto1AkWjLaH4SowAJeAfGqAtdmDC",
+  "aurahN2ezg2Ktb2vrDVWqe9yunSZJajzPNTevECSGV4",
+  "aurajDJ4Eoq7L6AW36frV8PrrSjf6WMfDjEraU5iFPC",
+  "aurarguyidxqBCVtDdoi1FiKrFr3CyyNELGPaU2MWLy"
+ ]
+};

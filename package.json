@@ -1,0 +1,13 @@
+{
+  "name": "tatu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node constroi.mjs",
+    "test": "node testes/cofre-dentro.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4"
+  }
+}
