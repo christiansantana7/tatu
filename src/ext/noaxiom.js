@@ -19,7 +19,8 @@ function impede(onde, raiz, { rede, mint, fechado, ruim } = {}) {
 }
 // Onde nao ha etiqueta (Pulse, atalho com o painel fechado), a pessoa fica sabendo uma vez que aquela foi com a taxa dele.
 const contados = new Map(); const senha = (forte) => ({ t: t('digita'), forte, f: () => { avisoT = null; pausaT = Date.now() + 25000; pede({ tipo: 'resolve' }); } });
-function conta1(q) { const tranca = q === 'trancada'; if (['nada', 'desligado', 'semValendo', 'rede'].includes(q) || (!tranca && Date.now() - (contados.get(q) || 0) < 600000)) return; contados.set(q, Date.now()); avisos.poe({ tipo: 'duvida', texto: t('foiAxiom'), detalhe: t(`m_${q}`), botoes: tranca ? [senha(true)] : [], ms: tranca ? 12000 : 6000, junta: tranca ? 'trancada' : 'foiAxiom' }); if (tranca) { avisoT = null; pausaT = Math.max(pausaT, Date.now() + 12000); } }
+// Em treino com carteira ja posta aqui, a pessoa acha que esta sem taxa e nao esta. Diz tambem onde ha etiqueta, e traz o botao de ligar.
+function conta1(q) { const tranca = q === 'trancada'; const parado = q === 'semValendo'; if (['nada', 'desligado', 'rede'].includes(q) || (parado && !S.carteira) || (!tranca && Date.now() - (contados.get(q) || 0) < 600000)) return; contados.set(q, Date.now()); avisos.poe({ tipo: 'duvida', texto: t('foiAxiom'), detalhe: t(`m_${q}`), botoes: tranca ? [senha(true)] : parado ? [{ t: t('ligaJa'), forte: true, f: () => pede({ tipo: 'resolve' }) }] : [], ms: tranca || parado ? 12000 : 6000, junta: tranca ? 'trancada' : 'foiAxiom' }); if (tranca) { avisoT = null; pausaT = Math.max(pausaT, Date.now() + 12000); } }
 // Quem acabou de atualizar de uma versao com senha digita ela uma ultima vez. Ate la todo Buy e do Axiom, com a taxa dele. O aviso fica na tela ate a pessoa digitar ou dispensar.
 let avisoT = null; let pausaT = 0; function olhaTranca() { if (!ligado() || !S.real || !S.trancada) { if (avisoT) avisoT.tira(); avisoT = null; pausaT = 0; return; } if (avisoT || document.hidden || !document.body || Date.now() < pausaT) return; avisoT = avisos.poe({ tipo: 'duvida', texto: t('trancou'), detalhe: t('trancouD'), botoes: [senha(true), { t: t('agoraNao'), f: () => { avisoT = null; pausaT = Infinity; } }], ms: 0, junta: 'trancada' }); }
 
@@ -38,7 +39,7 @@ function guarda(e) {
   if (e.type === 'click' && setinha(e)) return; if (e.type !== 'pointerdown' && e.type !== 'click') return; if (e.type === 'pointerdown' && (e.button !== 0 || !e.isPrimary)) return;
   const z = zona(e.target); if (!z) return; if (e.type === 'click' && dela && Date.now() < dela.ate && dentro(dela, e)) { dela = null; return; } // comecou do lado dele, termina do lado dele
   axiom(true); const q = impede(z.onde, z.raiz, z);
-  if (q) { if (disse.get(z.raiz) === null) { para(e); presa = { el: z.el, z, ate: Date.now() + 3000 }; mudou(); return; } if (e.type === 'pointerdown') { dela = { el: z.el, ate: Date.now() + 3000 }; if (z.onde === 'lista' || q === 'trancada') conta1(q); } return; }
+  if (q) { if (disse.get(z.raiz) === null) { para(e); presa = { el: z.el, z, ate: Date.now() + 3000 }; mudou(); return; } if (e.type === 'pointerdown') { dela = { el: z.el, ate: Date.now() + 3000 }; if (z.onde === 'lista' || q === 'trancada' || q === 'semValendo') conta1(q); } return; }
   para(e); const rapido = axiom().rapido; if (e.type === 'click') { if (!rapido) dispara(z); return; } presa = { el: z.el, z, noClique: !rapido, ate: Date.now() + 3000 }; if (rapido) dispara(z);
 }
 for (const q of OUVE) addEventListener(q, guarda, true);
@@ -64,7 +65,7 @@ function alvoDaTecla(e, code) {
 }
 function tecla(e, code = e.code) {
   seguras(e, code); if (e.type === 'keyup' || digita(e.target)) return false; const z = alvoDaTecla(e, code); if (!z) return false; axiom(true); const q = impede(z.onde, z.raiz, z);
-  if (q) { if (z.raiz && z.onde !== 'lista' && disse.get(z.raiz) === null) { para(e); if (!e.repeat) mudou(); return true; } passou = { code, ate: Date.now() + 1000 }; if (!e.repeat && (z.onde === 'lista' || !z.raiz || q === 'trancada')) conta1(q); return false; } para(e); if (!e.repeat) dispara(z); return true;
+  if (q) { if (z.raiz && z.onde !== 'lista' && disse.get(z.raiz) === null) { para(e); if (!e.repeat) mudou(); return true; } passou = { code, ate: Date.now() + 1000 }; if (!e.repeat && (z.onde === 'lista' || !z.raiz || q === 'trancada' || q === 'semValendo')) conta1(q); return false; } para(e); if (!e.repeat) dispara(z); return true;
 }
 // Botao lateral do mouse usado como tecla. Quando a ordem e nossa, o soltar tambem fica aqui, senao o navegador volta a pagina.
 function doLado(e) { if (e.type === 'mousedown') lateral = tecla(e, e.button === 3 ? 'MouseBack' : 'MouseForward') ? { b: e.button, ate: Date.now() + 3000 } : null; else if (lateral?.b === e.button && Date.now() < lateral.ate) { para(e); if (e.type === 'auxclick') lateral = null; } }

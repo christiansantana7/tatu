@@ -20,6 +20,11 @@ async function pasta() {
   if (!certa) throw new Error('Not this one. Choose the folder Chrome loads the extension from'); await guarda(certa); return certa;
 }
 
+// Na janelinha do icone o Chrome devolve a pasta ja escolhida sem perguntar nada, mesmo depois de fechar o navegador (medido no Chrome 151, 29/12/2026). Na aba ele pergunta. Por isso o botao de um aperto mora la.
+export async function pedeDeVolta() { const h = await lembra(); return h ? (await h.requestPermission({ mode: 'readwrite' }).catch(() => '')) === 'granted' : false; }
+const semPasta = (t) => Object.assign(new Error(t), { semPasta: true });
+async function pastaPronta() { const h = await lembra(); if (!h || (await h.queryPermission({ mode: 'readwrite' })) !== 'granted') throw semPasta('Choose the extension folder once'); if (!(await eEsta(h).catch(() => false))) { await esquece(); throw semPasta('The extension moved to another folder'); } return h; }
+
 // ---- O pacote
 async function pacote(acesso, versao) {
   const p = await fetch(`${acesso.base}/c/${acesso.codigo}/pacote.json`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(60000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!p?.lista || !p.arquivos) throw new Error('Could not download the new version right now');
@@ -30,8 +35,10 @@ async function pacote(acesso, versao) {
 }
 
 // Escreve tudo ao lado primeiro e so entao troca, o manifesto por ultimo. Depois le de volta e confere.
-export async function atualiza(acesso, versao, diz = () => {}) {
-  const h = await pasta(); diz('Downloading…'); const p = await pacote(acesso, versao); diz('Saving…'); const W = [];
+export async function atualiza(acesso, versao, diz = () => {}, acha = pasta) {
+  const h = await acha(); diz('Downloading…'); const p = await pacote(acesso, versao); diz('Saving…'); const W = [];
   try { for (const [n, b] of p.arquivos) { const w = await (await h.getFileHandle(n, { create: true })).createWritable(); W.push(w); await w.write(b); } } catch (e) { for (const w of W) await w.abort().catch(() => {}); throw new Error(`Could not write to the folder: ${e.message}`); }
   for (const w of W) await w.close(); for (const [n, , hh] of p.arquivos) if ((await hex(await (await (await h.getFileHandle(n)).getFile()).arrayBuffer())) !== hh) throw new Error('The files did not save correctly. Press again'); return p.versao;
 }
+// Sem janela nenhuma: a pasta ja voltou pela janelinha do icone.
+export const atualizaSozinha = (acesso, versao) => atualiza(acesso, versao, () => {}, pastaPronta);
