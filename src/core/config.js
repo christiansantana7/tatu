@@ -175,12 +175,12 @@ export function custoEnvio(cfg) {
   const g = ligados(cfg).map((id) => cfg[`${id}_gorjeta`]); const gorjeta = cfg.envio_gorjeta === 'todos' ? g.reduce((a, b) => a + b, 0) : Math.max(...g);
   return gorjeta + cfg.prioridade_sol + 0.000005;
 }
-// Taxa do grupo: um pedaco de cada ordem de quem entrou por convite vai para quem mantem o servidor. O convite e a tela de ligar dizem quanto e para quem, antes da primeira ordem. A carteira e o tamanho vem do servidor, mas o teto fica aqui dentro: nem um servidor invadido cobra mais que 0,25%.
+// Taxa do grupo: um pedaco de cada ordem de quem entrou por convite vai para quem mantem o servidor. O convite e a tela de ligar dizem quanto e o que ela paga, antes da primeira ordem. A carteira e o tamanho vem do servidor, mas o teto fica aqui dentro: nem um servidor invadido cobra mais que 0,25%.
 export const CASA_MAX = 25; export const casaBoa = (x) => (x && Number.isInteger(x.bps) && x.bps > 0 && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.carteira || '') ? { carteira: x.carteira, bps: Math.min(CASA_MAX, x.bps) } : null);
 export const taxaCasa = (cfg, sol) => (cfg.casa ? (sol * cfg.casa.bps) / 10000 : 0); export const casaTxt = (bps, pt = true) => `${((bps || 0) / 100).toLocaleString(pt ? 'pt-BR' : 'en-US', { maximumFractionDigits: 2 })}%`;
 // Quem paga essa taxa nao le "0% fee" em lugar nenhum: ali entra so o nome.
 export const semZero = (s) => String(s).replace(/Ligar 0% fee/g, 'Ligar o Tatu').replace(/\b[Tt]he 0% fee/g, 'Tatu').replace(/a taxa 0%/g, 'o Tatu').replace(/com (?:taxa 0%|0% fee)/g, 'com o Tatu').replace(/(?<![\d.,])(?:taxa 0%|0% fee|0%)/g, 'Tatu');
-export const fraseTaxa = (bps) => `${casaTxt(bps)} de cada ordem vai para quem faz o Tatu e mantém o servidor que entrega ela rápido.`;
+export const fraseTaxa = (bps) => `${casaTxt(bps)} de cada ordem paga a estrutura que faz ela chegar rápido.`;
 // So o que a rede exige: SOL para pagar a compra e sobrar a taxa da venda (conta de SOL embrulhado mais a rede). Sem isso a pessoa compra e nao consegue vender.
 export const PRA_VENDER = 0.002;
 export const falta = (cfg, { sol, saldo }) => (saldo !== undefined && saldo - sol - taxaCasa(cfg, sol) - custoEnvio(cfg) < PRA_VENDER ? `Saldo insuficiente: a carteira tem ${br(Number(saldo.toFixed(4)))} SOL` : null);
