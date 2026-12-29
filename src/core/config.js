@@ -17,102 +17,101 @@ export const CAMINHOS = {
   jito: { nome: 'Jito', minimo: 0.000001 }, astralane: { nome: 'Astralane', minimo: 0.00001 }, flashblock: { nome: 'FlashBlock', minimo: 0.0001 },
   zeroslot: { nome: '0slot', minimo: 0.001 }, stellium: { nome: 'Stellium', minimo: 0.001 }, aura: { nome: 'Aura', minimo: 0.001 },
 };
-const REGIOES = [['auto', 'Todas ao mesmo tempo'], ['fra', 'Frankfurt'], ['ams', 'Amsterdã'], ['ny', 'Nova York']];
-const CLIQUE = [['um', 'Um clique'], ['dois', 'Dois cliques'], ['segurar', 'Segurar']];
-const TRAVA = [['nada', 'Deixar'], ['avisar', 'Perguntar'], ['bloquear', 'Bloquear']];
-const LADO = [['auto', 'Onde couber'], ['dir', 'Direita'], ['esq', 'Esquerda']];
-export const FATOS = [['og', 'OG'], ['taxa', 'Para onde vai a taxa, ou onde nasceu', 'Taxa'], ['dev', 'Quanto o dev tem', 'Dev'], ['maiores', 'Quanto os maiores têm', 'Maiores'], ['donos', 'Número de donos', 'Donos'], ['gente', 'Pessoas negociando em 5 min', 'Gente agora'], ['valor', 'Valor de mercado', 'Valor'], ['idade', 'Idade da moeda', 'Idade'], ['curva', 'Quanto da curva encheu', 'Curva'], ['sol', 'SOL no mercado', 'SOL no mercado'], ['dex', 'Dexscreener paga', 'Dex paga'], ['iguais', 'Outras com a mesma foto e nome', 'Iguais'], ['volta', 'Custo de entrar e sair', 'Ida e volta'], ['empata', 'SOL que precisa entrar para empatar', 'Empate']];
+const REGIOES = [['auto', 'All at the same time'], ['fra', 'Frankfurt'], ['ams', 'Amsterdam'], ['ny', 'New York']];
+const CLIQUE = [['um', 'One click'], ['dois', 'Two clicks'], ['segurar', 'Hold']];
+const TRAVA = [['nada', 'Allow'], ['avisar', 'Ask'], ['bloquear', 'Block']];
+const LADO = [['auto', 'Wherever it fits'], ['dir', 'Right'], ['esq', 'Left']];
+export const FATOS = [['og', 'OG'], ['taxa', 'Where the fee goes, or where it launched', 'Fee'], ['dev', 'How much the dev holds', 'Dev'], ['maiores', 'How much the top holders have', 'Top holders'], ['donos', 'Number of holders', 'Holders'], ['gente', 'People trading in 5 min', 'Traders now'], ['valor', 'Market cap', 'Mkt cap'], ['idade', 'Coin age', 'Age'], ['curva', 'How full the curve is', 'Curve'], ['sol', 'SOL in the market', 'SOL in the market'], ['dex', 'Dexscreener paid', 'Dex paid'], ['iguais', 'Others with the same picture and name', 'Copies'], ['volta', 'Cost of getting in and out', 'Round trip'], ['empata', 'SOL that has to come in to break even', 'Break-even']];
 
 export const GRUPOS = [
-  { id: 'compra', nome: 'Compra', campos: [
-    lista('compra_valores', 'Botões de compra', [0.05, 0.1, 0.25, 0.5], 0.001, 100, 'SOL'),
-    n('compra_slippage', 'Slippage da compra', 15, 0.1, 99, '%', 'Quanto a menos de moeda você aceita receber.'),
-    esc('compra_clique', 'Comprar com', 'um', CLIQUE),
-    n('par_folga', 'Folga na troca do par', 0.3, 0.05, 5, '%', 'Só em moeda negociada contra token de fora da pump, como ação em token.', { passo: 0.1 }),
+  { id: 'compra', nome: 'Buying', campos: [
+    lista('compra_valores', 'Buy buttons', [0.05, 0.1, 0.25, 0.5], 0.001, 100, 'SOL'),
+    n('compra_slippage', 'Buy slippage', 15, 0.1, 99, '%', 'How much less of the coin you accept receiving.'),
+    esc('compra_clique', 'Buy with', 'um', CLIQUE),
+    n('par_folga', 'Slippage on the pair swap', 0.3, 0.05, 5, '%', 'Only for coins traded against a token from outside pump, like tokenized stocks.', { passo: 0.1 }),
   ] },
-  { id: 'venda', nome: 'Venda', campos: [
-    lista('venda_partes', 'Botões de venda', [25, 50, 100], 1, 100, '%'),
-    n('venda_slippage', 'Slippage da venda', 25, 0.1, 99, '%', 'Na saída vale mais sair do que ganhar o último centavo.'),
-    esc('venda_clique', 'Vender com', 'um', CLIQUE),
-    sim('venda_inicial', 'Botão Inicial', true, 'Vende só o bastante para recuperar o que você colocou.'),
-    sim('venda_fecha_conta', 'Fechar a conta da moeda ao vender tudo', true, 'Devolve o aluguel da conta para a sua carteira.'),
+  { id: 'venda', nome: 'Selling', campos: [
+    lista('venda_partes', 'Sell buttons', [25, 50, 100], 1, 100, '%'),
+    n('venda_slippage', 'Sell slippage', 25, 0.1, 99, '%', 'On the way out, getting out matters more than the last cent.'),
+    esc('venda_clique', 'Sell with', 'um', CLIQUE),
+    sim('venda_inicial', 'Initial button', true, 'Sells just enough to get back what you put in.'),
+    sim('venda_fecha_conta', 'Close the coin account when selling all', true, 'Returns the account rent to your wallet.'),
   ] },
-  { id: 'envio', nome: 'Envio', nota: 'O custo já conta no treino. Região, reenvio e espera só valem na ordem de verdade.', campos: [
-    n('prioridade_sol', 'Prioridade', 0.0001, 0, 1, 'SOL', 'Vai para o validador, além da gorjeta.'),
-    ...Object.entries(CAMINHOS).flatMap(([id, c]) => [sim(`${id}_ligado`, c.nome, c.minimo < 0.001, `Gorjeta mínima: ${c.minimo.toLocaleString('pt-BR', { maximumFractionDigits: 6 })} SOL.`, { junto: `${id}_gorjeta` }), n(`${id}_gorjeta`, `Gorjeta ${c.nome}`, c.minimo, c.minimo, 1, 'SOL', '', { dentro: true })]),
-    sim('envio_rede', 'Mandar também pela rede comum', true, 'Sem gorjeta. É a reserva se algum caminho recusar.'), sim('simula_antes', 'Conferir na rede antes de enviar', true, 'Segura a ordem que ia falhar. É feita quando a moeda abre, então o aperto quase nunca espera.'),
-    esc('envio_regiao', 'Região dos servidores', 'auto', REGIOES),
-    n('reenvio_ms', 'Reenviar a cada', 400, 0, 5000, 'ms', '0 desliga.'), n('reenvio_vezes', 'Reenviar até', 5, 0, 20, 'vezes'),
-    n('espera_bloco_s', 'Esperar o bloco por até', 12, 4, 60, 's', 'Depois disso o botão libera e o resultado chega como aviso.'),
-    n('preco_idade_ms', 'Usar preço lido há no máximo', 1200, 0, 10000, 'ms', '0 lê de novo a cada clique, mais lento.', G),
-    n('limite_calculo', 'Limite de cálculo', 200000, 50000, 1400000, 'CU', '', { passo: 10000 }),
+  { id: 'envio', nome: 'Sending', nota: 'The cost already counts in practice. Region, resending and waiting only apply to real orders.', campos: [
+    n('prioridade_sol', 'Priority fee', 0.0001, 0, 1, 'SOL', 'Goes to the validator, on top of the tip.'),
+    ...Object.entries(CAMINHOS).flatMap(([id, c]) => [sim(`${id}_ligado`, c.nome, c.minimo < 0.001, `Minimum tip: ${c.minimo.toLocaleString('en-US', { maximumFractionDigits: 6 })} SOL.`, { junto: `${id}_gorjeta` }), n(`${id}_gorjeta`, `${c.nome} tip`, c.minimo, c.minimo, 1, 'SOL', '', { dentro: true })]),
+    sim('envio_rede', 'Also send through the regular network', true, 'No tip. It is the backup if a route refuses.'), sim('simula_antes', 'Check on the network before sending', true, 'Holds back an order that would fail. It runs when the coin opens, so a press almost never waits.'),
+    esc('envio_regiao', 'Server region', 'auto', REGIOES),
+    n('reenvio_ms', 'Resend every', 400, 0, 5000, 'ms', '0 turns it off.'), n('reenvio_vezes', 'Resend up to', 5, 0, 20, 'times'),
+    n('espera_bloco_s', 'Wait for the block for up to', 12, 4, 60, 's', 'After that the button unlocks and the result comes as an alert.'),
+    n('preco_idade_ms', 'Use a price read within the last', 1200, 0, 10000, 'ms', '0 reads it again on every click, slower.', G),
+    n('limite_calculo', 'Compute limit', 200000, 50000, 1400000, 'CU', '', { passo: 10000 }),
   ] },
   // Nada segura nem pergunta antes de uma ordem. Sairam maximos, reserva, minimo no mercado, teto de gorjeta e o Deixar/Perguntar/Bloquear de OG, GitHub e Mayhem.
-  { id: 'painel', nome: 'Painel', comum: true, campos: [
-    ordem('painel_blocos', 'Partes do painel', ['leitura', 'risco', 'compra', 'venda', 'rodape'], [['leitura', 'Dados e lucro', 'Dados'], ['risco', 'Quanto sobra se venderem antes', 'Risco'], ['compra', 'Comprar'], ['venda', 'Vender'], ['rodape', 'Rodapé']], '', 1),
-    ordem('painel_cabeca', 'Cabeçalho', ['foto', 'nome', 'modo', 'perfil', 'minimizar'], [['foto', 'Foto da moeda', 'Foto'], ['nome', 'Nome da moeda', 'Nome'], ['modo', 'Treino ou valendo', 'Modo'], ['perfil', 'Perfil'], ['atalhos', 'Liga e desliga os atalhos', 'Atalhos'], ['minimizar', 'Minimizar']], 'Com dinheiro de verdade, o selo valendo aparece sempre.'),
-    ordem('rodape_itens', 'Rodapé', ['curva', 'barra', 'sol', 'saldo', 'posicoes'], [['curva', 'Quanto da curva encheu', 'Curva'], ['barra', 'Barra da curva', 'Barra'], ['sol', 'SOL no mercado', 'SOL'], ['saldo', 'Saldo da carteira', 'Saldo'], ['placar', 'Resultado das vendas', 'Resultado'], ['posicoes', 'Outras moedas abertas', 'Posições']]),
-    esc('painel_minimiza', 'Ao minimizar, vira', 'faixa', [['faixa', 'Faixa com os botões'], ['mini', 'Só o resultado']]),
-    n('painel_largura', 'Largura', 300, 220, 600, 'px', '', { passo: 10 }), n('painel_letra', 'Tamanho da letra', 12, 10, 18, 'px'), n('painel_opacidade', 'Opacidade', 100, 30, 100, '%', '', { passo: 5 }),
-    esc('painel_encaixe', 'No Axiom', 'nativo', [['nativo', 'Nos botões dele, sem nada na tela'], ['cima', 'Bloco em cima da boleta'], ['lugar', 'Bloco no lugar da boleta'], ['baixo', 'Bloco embaixo da boleta'], ['solto', 'Janela solta']], 'Nos botões dele, você aperta o Buy e o Sell do próprio Axiom, e a ordem sai pela nossa rota.'),
-    esc('painel_tema', 'Cores', 'site', [['site', 'Axiom'], ['escuro', 'Escuro'], ['preto', 'Preto'], ['claro', 'Claro']], 'Axiom acompanha o tema que você usa lá.'),
-    esc('painel_canto', 'Canto da tela', 'esq_baixo', [['esq_baixo', 'Esquerda, embaixo'], ['esq_cima', 'Esquerda, em cima'], ['dir_baixo', 'Direita, embaixo'], ['dir_cima', 'Direita, em cima']], 'Você também pode arrastar pelo cabeçalho.'),
-    sim('painel_trava', 'Travar no lugar', false, 'Não deixa arrastar sem querer.'), sim('painel_botao', 'Botão na barra do Axiom', true, 'Mostra e esconde o painel.'), n('atualiza_ms', 'Conferir o preço a cada', 1000, 300, 60000, 'ms', 'O preço já chega na hora em que muda. Isto é só a reserva.'),
+  { id: 'painel', nome: 'Panel', comum: true, campos: [
+    ordem('painel_blocos', 'Panel parts', ['leitura', 'risco', 'compra', 'venda', 'rodape'], [['leitura', 'Data and profit', 'Data'], ['risco', 'What is left if they sell first', 'Risk'], ['compra', 'Buy'], ['venda', 'Sell'], ['rodape', 'Footer']], '', 1),
+    ordem('painel_cabeca', 'Header', ['foto', 'nome', 'modo', 'perfil', 'minimizar'], [['foto', 'Coin picture', 'Picture'], ['nome', 'Coin name', 'Name'], ['modo', 'Practice or live', 'Mode'], ['perfil', 'Profile'], ['atalhos', 'Turns shortcuts on and off', 'Shortcuts'], ['minimizar', 'Minimize']], 'With real money, the live badge always shows.'),
+    ordem('rodape_itens', 'Footer', ['curva', 'barra', 'sol', 'saldo', 'posicoes'], [['curva', 'How full the curve is', 'Curve'], ['barra', 'Curve bar', 'Bar'], ['sol', 'SOL in the market', 'SOL'], ['saldo', 'Wallet balance', 'Balance'], ['placar', 'Sell results', 'Result'], ['posicoes', 'Other open coins', 'Positions']]),
+    esc('painel_minimiza', 'Minimizes to', 'faixa', [['faixa', 'Strip with the buttons'], ['mini', 'Result only']]),
+    n('painel_largura', 'Width', 300, 220, 600, 'px', '', { passo: 10 }), n('painel_letra', 'Text size', 12, 10, 18, 'px'), n('painel_opacidade', 'Opacity', 100, 30, 100, '%', '', { passo: 5 }),
+    esc('painel_encaixe', 'On Axiom', 'nativo', [['nativo', 'On its own buttons'], ['cima', 'Block above the trade box'], ['lugar', 'Block in place of the trade box'], ['baixo', 'Block below the trade box'], ['solto', 'Floating window']], 'On its own buttons, you press Axiom\'s Buy and Sell, and the order goes out through our route.'),
+    esc('painel_tema', 'Colors', 'site', [['site', 'Axiom'], ['escuro', 'Dark'], ['preto', 'Black'], ['claro', 'Light']], 'Axiom follows the theme you use there.'),
+    esc('painel_canto', 'Screen corner', 'esq_baixo', [['esq_baixo', 'Bottom left'], ['esq_cima', 'Top left'], ['dir_baixo', 'Bottom right'], ['dir_cima', 'Top right']], 'You can also drag it by the header.'),
+    sim('painel_trava', 'Lock in place', false, 'Keeps you from dragging it by accident.'), sim('painel_botao', 'Button on Axiom\'s bar', true, 'Shows and hides the panel.'), n('atualiza_ms', 'Check the price every', 1000, 300, 60000, 'ms', 'The price already arrives the moment it changes. This is only the backup.'),
   ] },
-  { id: 'botoes', nome: 'Botões e cores', comum: true, campos: [
-    esc('painel_botoes', 'Formato', 'pilula', [['pilula', 'Pílula'], ['redondo', 'Arredondado'], ['reto', 'Reto']]), sim('painel_cheio', 'Botões preenchidos', false), n('painel_altura', 'Altura', 33, 22, 60, 'px'), n('painel_colunas', 'Máximo por linha', 4, 1, 8, ''),
-    cor('cor_compra', 'Cor da compra'), cor('cor_venda', 'Cor da venda'),
-    ordem('linha_compra', 'Linha embaixo da compra', ['condicoes', 'volta'], [['condicoes', 'Slippage e envio'], ['volta', 'Custo de entrar e sair', 'Ida e volta'], ['empata', 'SOL que precisa entrar para empatar', 'Empate'], ['prioridade', 'Só a prioridade', 'Prioridade'], ['gorjeta', 'Só as gorjetas', 'Gorjetas'], ['saldo', 'Saldo da carteira', 'Saldo']]),
-    ordem('linha_venda', 'Linha embaixo da venda', ['condicoes', 'paga'], [['condicoes', 'Slippage e envio'], ['paga', 'Quanto paga vender tudo', 'Quanto paga'], ['moedas', 'Quantas moedas você tem', 'Moedas'], ['parte', 'Sua parte de todas as moedas', 'Sua parte']]),
+  { id: 'botoes', nome: 'Buttons and colors', comum: true, campos: [
+    esc('painel_botoes', 'Shape', 'pilula', [['pilula', 'Pill'], ['redondo', 'Rounded'], ['reto', 'Square']]), sim('painel_cheio', 'Filled buttons', false), n('painel_altura', 'Height', 33, 22, 60, 'px'), n('painel_colunas', 'Most per row', 4, 1, 8, ''),
+    cor('cor_compra', 'Buy color'), cor('cor_venda', 'Sell color'),
+    ordem('linha_compra', 'Line below the buy buttons', ['condicoes', 'volta'], [['condicoes', 'Slippage and network cost'], ['volta', 'Cost of getting in and out', 'Round trip'], ['empata', 'SOL that has to come in to break even', 'Break-even'], ['prioridade', 'Priority fee only', 'Priority'], ['gorjeta', 'Tips only', 'Tips'], ['saldo', 'Wallet balance', 'Balance']]),
+    ordem('linha_venda', 'Line below the sell buttons', ['condicoes', 'paga'], [['condicoes', 'Slippage and network cost'], ['paga', 'What selling everything pays', 'Pays'], ['moedas', 'How many tokens you hold', 'Tokens'], ['parte', 'Your share of all coins', 'Your share']]),
   ] },
-  { id: 'topo', nome: 'Topo do painel', comum: true, campos: [
-    ordem('fatos_antes', 'Antes de comprar', ['og', 'taxa', 'dev', 'maiores'], FATOS), sim('fatos_sempre', 'Manter esses dados com posição aberta', false),
-    esc('lucro_em', 'Lucro grande em', 'pct', [['pct', '%'], ['sol', 'SOL'], ['usd', 'US$'], ['vezes', 'Vezes']]), esc('lucro_junto', 'E embaixo dele', 'sol', [['nada', 'Nada'], ['pct', '%'], ['sol', 'SOL'], ['usd', 'US$'], ['vezes', 'Vezes']]),
-    ordem('fatos_com', 'Ao lado do lucro', ['entrou', 'vale', 'saiu'], [['entrou', 'Quanto entrou', 'Entrou'], ['vale', 'Quanto vale', 'Vale'], ['saiu', 'Quanto já saiu', 'Saiu'], ['moedas', 'Quantas moedas', 'Moedas'], ['parte', 'Sua parte de todas as moedas', 'Sua parte'], ['tempo', 'Há quanto tempo', 'Tempo']]), esc('valores_em', 'Valores da posição em', 'sol', [['sol', 'SOL'], ['usd', 'US$']]),
-    ordem('risco_quem', 'Quanto sobra se vender', ['maiores'], [['maiores', 'Os maiores donos'], ['dev', 'O dev']]), n('maiores_n', 'Quantos donos contam como maiores', 10, 1, 20, ''),
-    esc('dev_conta', 'O que conta como dev', 'junto', [['junto', 'Quem lançou e quem comprou no mesmo bloco'], ['so', 'Só a carteira que lançou']], 'Quem compra no bloco da criação pode ser o próprio dev com outras carteiras, ou robô.'),
-    n('dev_mau', 'Dev em vermelho a partir de', 5, 0, 100, '%'), n('maiores_mau', 'Maiores em vermelho a partir de', 40, 0, 100, '%', '', { passo: 5 }),
+  { id: 'topo', nome: 'Top of the panel', comum: true, campos: [
+    ordem('fatos_antes', 'Before buying', ['og', 'taxa', 'dev', 'maiores'], FATOS), sim('fatos_sempre', 'Keep this data with an open position', false),
+    esc('lucro_em', 'Big profit in', 'pct', [['pct', '%'], ['sol', 'SOL'], ['usd', 'USD'], ['vezes', 'Times']]), esc('lucro_junto', 'And below it', 'sol', [['nada', 'Nothing'], ['pct', '%'], ['sol', 'SOL'], ['usd', 'USD'], ['vezes', 'Times']]),
+    ordem('fatos_com', 'Next to the profit', ['entrou', 'vale', 'saiu'], [['entrou', 'How much went in', 'Bought'], ['vale', 'What it is worth', 'Worth'], ['saiu', 'How much came out', 'Sold'], ['moedas', 'How many tokens', 'Tokens'], ['parte', 'Your share of all coins', 'Your share'], ['tempo', 'For how long', 'Time']]), esc('valores_em', 'Position amounts in', 'sol', [['sol', 'SOL'], ['usd', 'USD']]),
+    ordem('risco_quem', 'What is left if they sell', ['maiores'], [['maiores', 'The top holders'], ['dev', 'The dev']]), n('maiores_n', 'How many holders count as top', 10, 1, 20, ''),
+    esc('dev_conta', 'What counts as the dev', 'junto', [['junto', 'The deployer and whoever bought in the same block'], ['so', 'Only the deployer wallet']], 'Whoever buys in the launch block may be the dev with other wallets, or a bot.'),
+    n('dev_mau', 'Dev in red from', 5, 0, 100, '%'), n('maiores_mau', 'Top holders in red from', 40, 0, 100, '%', '', { passo: 5 }),
   ] },
-  { id: 'nativo', nome: 'Dentro do Axiom', comum: true, campos: [
-    sim('nativo_ligado', 'Tatu nos botões do Axiom', true, 'Desligado, os botões voltam a ser só do Axiom, com a taxa dele.'),
-    sim('nativo_treino', 'Treinar nos botões do Axiom', false, 'Com a extensão em treino, o Buy e o Sell do Axiom deixam de gastar. Desligado, em treino eles continuam do Axiom, para você nunca perder uma saída de verdade.'),
-    esc('nativo_gorjeta', 'Envio de cada ordem', 'tamanho', [['tamanho', 'Do tamanho da ordem'], ['preset', 'Sempre o do preset']], 'Do tamanho da ordem: paga até 0,35% dela, que é quanto vale chegar um bloco antes, sem passar do que está no preset.'),
-    sim('nativo_pnl', 'PnL que sobra no bolso', true, 'Já com a taxa da moeda e o envio da saída descontados.'), sim('nativo_pct', 'Buy em % do saldo', true, 'No Instant Trade, a setinha ao lado de SOL ganha a opção %.'),
-    sim('nativo_acende', 'Acender o Sell quando um grande sair', true, 'Só acende. Quem vende é você.'), sim('nativo_cartoes', 'OG, taxa e risco no Token Info', true), sim('nativo_og', 'Etiqueta OG ao lado do nome', true),
-    esc('nativo_idioma', 'Textos dentro do Axiom', 'site', [['site', 'No idioma do site'], ['en', 'Inglês'], ['pt', 'Português']]),
+  { id: 'nativo', nome: 'Inside Axiom', comum: true, campos: [
+    sim('nativo_ligado', 'Tatu on Axiom\'s buttons', true, 'When off, the buttons go back to being Axiom\'s only, with its fee.'),
+    sim('nativo_treino', 'Practice on Axiom\'s buttons', false, 'With the extension in practice, Axiom\'s Buy and Sell stop spending. When off, they stay Axiom\'s during practice, so you never miss a real exit.'),
+    esc('nativo_gorjeta', 'Network cost of each order', 'tamanho', [['tamanho', 'Sized to the order'], ['preset', 'Always the preset']], 'Sized to the order: pays up to 0.35% of it, which is what landing one block earlier is worth, never above the preset.'),
+    sim('nativo_pnl', 'Net PnL in your pocket', true, 'With the coin fee and the network cost of the exit already taken out.'), sim('nativo_pct', 'Buy in % of balance', true, 'In Instant Trade, the small arrow next to SOL gets a % option.'),
+    sim('nativo_acende', 'Light up Sell when a top holder leaves', true, 'It only lights up. You are the one who sells.'), sim('nativo_cartoes', 'OG, fee and risk in Token Info', true), sim('nativo_og', 'OG label next to the name', true),
   ] },
-  { id: 'avisos', nome: 'Avisos e sons', comum: true, campos: [
-    esc('recibo_onde', 'Resposta de cada ordem', 'painel', [['painel', 'Dentro do painel'], ['cima', 'No alto da página'], ['baixo', 'Embaixo da página'], ['nada', 'Só se der erro']]), n('recibo_s', 'Deixar a resposta por', 4, 1, 60, 's'), n('erro_s', 'Deixar o erro por', 9, 2, 120, 's'),
-    sim('aviso_grandes', 'Avisar quando o dev ou um dos maiores sair', true, 'Só avisa. Quem vende é você.'), ordem('aviso_tipos', 'Avisar se', ['vendeu', 'transferiu'], [['vendeu', 'Vendeu'], ['transferiu', 'Passou para outra carteira']], '', 1), n('aviso_minimo', 'Dos maiores, avisar a partir de', 1, 0, 100, '%', 'Parte de todas as moedas que existem. Saída do dev avisa sempre.', { passo: 0.5 }), n('aviso_segundos', 'Deixar esse aviso por', 15, 3, 120, 's'),
-    sim('aviso_fora', 'Avisar também das outras moedas que você tem', true), esc('aviso_onde', 'Avisos fora do painel', 'cima', [['cima', 'No alto'], ['baixo', 'Embaixo']]),
-    sim('som_compra', 'Som na compra', false, '', { curto: 'Comprar' }), sim('som_venda', 'Som na venda', false, '', { curto: 'Vender' }), sim('som_grande', 'Som quando um grande sai', false, '', { curto: 'Um grande sair' }), sim('som_erro', 'Som no erro', false, '', { curto: 'Der erro' }), n('som_volume', 'Volume do som', 30, 1, 100, '%', '', { passo: 10 }),
+  { id: 'avisos', nome: 'Alerts and sounds', comum: true, campos: [
+    esc('recibo_onde', 'Response to each order', 'painel', [['painel', 'Inside the panel'], ['cima', 'Top of the page'], ['baixo', 'Bottom of the page'], ['nada', 'Only on errors']]), n('recibo_s', 'Keep the response for', 4, 1, 60, 's'), n('erro_s', 'Keep the error for', 9, 2, 120, 's'),
+    sim('aviso_grandes', 'Warn me when the dev or a top holder leaves', true, 'It only warns. You are the one who sells.'), ordem('aviso_tipos', 'Warn if they', ['vendeu', 'transferiu'], [['vendeu', 'Sold'], ['transferiu', 'Moved to another wallet']], '', 1), n('aviso_minimo', 'For top holders, warn from', 1, 0, 100, '%', 'Share of all coins that exist. A dev exit always warns.', { passo: 0.5 }), n('aviso_segundos', 'Keep this alert for', 15, 3, 120, 's'),
+    sim('aviso_fora', 'Also warn about the other coins you hold', true), esc('aviso_onde', 'Alerts outside the panel', 'cima', [['cima', 'Top'], ['baixo', 'Bottom']]),
+    sim('som_compra', 'Sound on buy', false, '', { curto: 'You buy' }), sim('som_venda', 'Sound on sell', false, '', { curto: 'You sell' }), sim('som_grande', 'Sound when a top holder leaves', false, '', { curto: 'A top holder leaves' }), sim('som_erro', 'Sound on error', false, '', { curto: 'Something fails' }), n('som_volume', 'Sound volume', 30, 1, 100, '%', '', { passo: 10 }),
   ] },
-  { id: 'pesquisa', nome: 'Pesquisa da moeda', comum: true, campos: [
-    ordem('ficha_partes', 'O que a pesquisa mostra', ['og', 'historia', 'donos', 'taxa', 'gente', 'contas', 'parecidas', 'nome', 'fontes', 'links'], [['og', 'Qual é a OG', 'OG'], ['historia', 'História'], ['donos', 'Donos'], ['taxa', 'Taxa e GitHub'], ['gente', 'Quem está por trás', 'Quem fez'], ['contas', 'Contas grandes do X', 'Contas do X'], ['parecidas', 'Moedas com ideia parecida', 'Parecidas'], ['nome', 'Mesmo nome em outras moedas', 'Mesmo nome'], ['fontes', 'Fontes'], ['links', 'Links']], '', 1),
-    sim('ficha_auto', 'Abrir sozinha em toda moeda', false), sim('ficha_tudo', 'Mostrar os textos inteiros', false, 'Desligado, mostra uma frase e um botão para ler tudo.'), esc('ficha_lado', 'Abre para a', 'auto', LADO), n('ficha_largura', 'Largura', 340, 280, 600, 'px', '', { passo: 10 }),
-    n('og_min', 'Conferir a OG de novo a cada', 3, 1, 60, 'min'),
-    esc('historia_ia', 'Resumo da IA', 'abrir', [['abrir', 'Quando eu abrir a pesquisa'], ['sempre', 'Em toda moeda que eu abrir'], ['nunca', 'Nunca']]),
-    esc('ia_completa', 'Pesquisa completa da IA', 'botao', [['botao', 'Só quando eu pedir'], ['junto', 'Logo depois do resumo']], 'Busca na web, contas grandes do X e moedas parecidas. Leva de 1 a 2 minutos e gasta bem mais que o resumo.'),
-    esc('ia_modelo', 'Modelo da pesquisa completa', 'claude-opus-5-6', [['claude-opus-5-6', 'Opus 5.6, melhor análise'], ['claude-sonnet-5-6', 'Sonnet 5.6, equilíbrio'], ['claude-haiku-5-5', 'Haiku 5.5, mais barato']]), esc('ia_esforco', 'Profundidade', 'medium', [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta']]),
-    n('ia_buscas', 'Máximo de buscas na web por moeda', 5, 1, 10, ''), n('ia_guarda', 'Guardar a pesquisa por', 12, 0, 168, 'h', 'Reabrir a mesma moeda nesse tempo não gasta de novo.'),
+  { id: 'pesquisa', nome: 'Coin research', comum: true, campos: [
+    ordem('ficha_partes', 'What the research shows', ['og', 'historia', 'donos', 'taxa', 'gente', 'contas', 'parecidas', 'nome', 'fontes', 'links'], [['og', 'Which one is the OG', 'OG'], ['historia', 'Story'], ['donos', 'Holders'], ['taxa', 'Fee and GitHub'], ['gente', 'Who is behind it', 'Who made it'], ['contas', 'Big X accounts', 'X accounts'], ['parecidas', 'Coins with a similar idea', 'Similar'], ['nome', 'Same name on other coins', 'Same name'], ['fontes', 'Sources'], ['links', 'Links']], '', 1),
+    sim('ficha_auto', 'Open by itself on every coin', false), sim('ficha_tudo', 'Show the full texts', false, 'When off, it shows one sentence and a button to read it all.'), esc('ficha_lado', 'Opens to the', 'auto', LADO), n('ficha_largura', 'Width', 340, 280, 600, 'px', '', { passo: 10 }),
+    n('og_min', 'Check the OG again every', 3, 1, 60, 'min'),
+    esc('historia_ia', 'AI summary', 'abrir', [['abrir', 'When I open the research'], ['sempre', 'On every coin I open'], ['nunca', 'Never']]),
+    esc('ia_completa', 'AI deep research', 'botao', [['botao', 'Only when I ask'], ['junto', 'Right after the summary']], 'Searches the web, big X accounts and similar coins. Takes 1 to 2 minutes and costs much more than the summary.'),
+    esc('ia_modelo', 'Deep research model', 'claude-opus-5-6', [['claude-opus-5-6', 'Opus 5.6, best analysis'], ['claude-sonnet-5-6', 'Sonnet 5.6, balanced'], ['claude-haiku-5-5', 'Haiku 5.5, cheapest']]), esc('ia_esforco', 'Depth', 'medium', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]),
+    n('ia_buscas', 'Most web searches per coin', 5, 1, 10, ''), n('ia_guarda', 'Keep the research for', 12, 0, 168, 'h', 'Opening the same coin again within this time does not cost again.'),
   ] },
-  { id: 'lista', nome: 'Lista de moedas', nota: 'O cartão que abre quando você passa o mouse numa moeda da lista do site.', comum: true, campos: [
-    sim('lista_ligada', 'Abrir com o mouse em cima', true), esc('lista_tecla', 'Só abrir', 'nada', [['nada', 'Passando o mouse'], ['Alt', 'Segurando Alt'], ['Shift', 'Segurando Shift']]), n('lista_espera_ms', 'Esperar o mouse parado por', 250, 0, 3000, 'ms', '', { passo: 50 }),
-    ordem('lista_fatos', 'O que mostra', ['og', 'taxa', 'dev', 'maiores'], FATOS), sim('lista_risco', 'Quanto sobra se venderem antes', true), sim('lista_compra', 'Botões de compra', true), esc('lista_lado', 'Abre para a', 'auto', LADO),
-    sim('lista_og_antes', 'Calcular a OG antes de eu passar o mouse', true, 'Vale para as moedas à vista que já têm movimento.'), esc('lista_marca', 'Marca da OG na linha', 'barra', [['nada', 'Nenhuma'], ['barra', 'Barra colorida'], ['texto', 'Barra e pontos']], 'Verde é a OG, vermelho não é, amarelo é dúvida.'),
+  { id: 'lista', nome: 'Coin list', nota: 'The card that opens when you hover over a coin on the site\'s list.', comum: true, campos: [
+    sim('lista_ligada', 'Open on hover', true), esc('lista_tecla', 'Open when', 'nada', [['nada', 'Hovering'], ['Alt', 'Holding Alt'], ['Shift', 'Holding Shift']]), n('lista_espera_ms', 'Wait for the mouse to rest for', 250, 0, 3000, 'ms', '', { passo: 50 }),
+    ordem('lista_fatos', 'What it shows', ['og', 'taxa', 'dev', 'maiores'], FATOS), sim('lista_risco', 'What is left if they sell first', true), sim('lista_compra', 'Buy buttons', true), esc('lista_lado', 'Opens to the', 'auto', LADO),
+    sim('lista_og_antes', 'Work out the OG before I hover', true, 'For the coins in view that are already moving.'), esc('lista_marca', 'OG mark', 'barra', [['nada', 'None'], ['barra', 'Colored bar'], ['texto', 'Bar and points']], 'Green is the OG, red is not, yellow is unsure.'),
   ] },
-  { id: 'fora', nome: 'Outras abas e X', nota: 'O painel acompanha a posição aberta nas páginas que não são de uma moeda, e as moedas aparecem embaixo do post do X.', comum: true, campos: [
-    sim('segue_ligada', 'Levar a posição para as outras abas', true), esc('segue_forma', 'Aparece como', 'faixa', [['faixa', 'Faixa com os botões'], ['mini', 'Só o resultado'], ['inteiro', 'Painel inteiro']]), sim('segue_compra', 'Botões de compra junto', true),
-    esc('segue_qual', 'Com mais de uma posição, mostrar', 'ultima', [['ultima', 'A última que comprei'], ['maior', 'A maior'], ['pior', 'A que mais cai']]), sim('todos_sites', 'Mostrar em qualquer site', false, 'O Chrome pede a sua permissão. Desligado, vale nos sites de Sites e conexão.', G),
-    sim('aviso_chrome', 'Avisar pelo Chrome com o painel fora da vista', true, 'Quando o dev ou um dos maiores sair de uma moeda que você tem.'), n('aviso_horas', 'Vigiar cada posição por até', 12, 1, 168, 'h'),
-    sim('x_ligado', 'Moedas embaixo do post do X', true), ordem('x_fontes', 'O que procurar no post', ['nasceram', 'contratos'], [['nasceram', 'Moedas que nasceram dele'], ['contratos', 'Contrato escrito no texto']], '', 1), esc('x_quando', 'Mostrar', 'vivas', [['vivas', 'Só se alguma tiver negócio agora'], ['sempre', 'Mesmo com todas paradas']]),
-    esc('x_fundo', 'Fundo no X', 'site', [['site', 'Acompanha o X'], ['painel', 'Igual ao painel']]), n('x_moedas', 'Moedas por post', 1, 1, 5, ''), n('x_botoes', 'Botões de compra no post', 2, 0, 6, ''),
+  { id: 'fora', nome: 'Other tabs and X', nota: 'The panel follows your open position on pages that are not about one coin, and the coins show up below X posts.', comum: true, campos: [
+    sim('segue_ligada', 'Take the position to the other tabs', true), esc('segue_forma', 'Shows up as', 'faixa', [['faixa', 'Strip with the buttons'], ['mini', 'Result only'], ['inteiro', 'Full panel']]), sim('segue_compra', 'Buy buttons too', true),
+    esc('segue_qual', 'With more than one position, show', 'ultima', [['ultima', 'The last one I bought'], ['maior', 'The biggest'], ['pior', 'The one falling the most']]), sim('todos_sites', 'Show on any site', false, 'Chrome asks for your permission. When off, it works on the sites in Sites and connection.', G),
+    sim('aviso_chrome', 'Chrome notification when the panel is out of sight', true, 'When the dev or a top holder leaves a coin you hold.'), n('aviso_horas', 'Watch each position for up to', 12, 1, 168, 'h'),
+    sim('x_ligado', 'Coins below X posts', true), ordem('x_fontes', 'What to look for in the post', ['nasceram', 'contratos'], [['nasceram', 'Coins launched from it'], ['contratos', 'Contract written in the text']], '', 1), esc('x_quando', 'Show', 'vivas', [['vivas', 'Only if one is trading now'], ['sempre', 'Even if all are dead']]),
+    esc('x_fundo', 'Background on X', 'site', [['site', 'Follows X'], ['painel', 'Same as the panel']]), n('x_moedas', 'Coins per post', 1, 1, 5, ''), n('x_botoes', 'Buy buttons on the post', 2, 0, 6, ''),
   ] },
-  { id: 'atalhos', nome: 'Atalhos', nota: 'Clique no campo e aperte as teclas. Apagar deixa sem atalho.', comum: true, campos: [
-    sim('atalhos_ligados', 'Usar atalhos do teclado', false), ...[1, 2, 3, 4, 5, 6].map((i) => tecla(`tecla_compra_${i}`, `Botão de compra ${i}`, i < 5 ? `Alt+${i}` : '')), ...[1, 2, 3, 4].map((i) => tecla(`tecla_venda_${i}`, `Botão de venda ${i}`)),
-    tecla('tecla_vende', 'Vender tudo', 'Alt+0'), tecla('tecla_inicial', 'Vender o inicial'), tecla('tecla_perfil', 'Próximo perfil'), tecla('tecla_pesquisa', 'Abrir e fechar a pesquisa'), tecla('tecla_forma', 'Minimizar e abrir'), tecla('tecla_esconde', 'Mostrar e esconder o painel'),
+  { id: 'atalhos', nome: 'Shortcuts', nota: 'Click the field and press the keys. Delete leaves it with no shortcut.', comum: true, campos: [
+    sim('atalhos_ligados', 'Use keyboard shortcuts', false), ...[1, 2, 3, 4, 5, 6].map((i) => tecla(`tecla_compra_${i}`, `Buy button ${i}`, i < 5 ? `Alt+${i}` : '')), ...[1, 2, 3, 4].map((i) => tecla(`tecla_venda_${i}`, `Sell button ${i}`)),
+    tecla('tecla_vende', 'Sell all', 'Alt+0'), tecla('tecla_inicial', 'Sell the initial'), tecla('tecla_perfil', 'Next profile'), tecla('tecla_pesquisa', 'Open and close the research'), tecla('tecla_forma', 'Minimize and open'), tecla('tecla_esconde', 'Show and hide the panel'),
   ] },
-  { id: 'conexao', nome: 'Conexão', comum: true, campos: [lista('sites', 'Sites onde o painel abre', ['axiom.trade', 'dexscreener.com', 'x.com'], null, null, '', '', G), texto('rpc', 'RPC próprio', '', 'Se preencher, a ordem real também sai por ele.', G), texto('servidor', 'Servidor de envio', '', 'Vazio usa o nosso.', G)] },
+  { id: 'conexao', nome: 'Connection', comum: true, campos: [lista('sites', 'Sites where the panel opens', ['axiom.trade', 'dexscreener.com', 'x.com'], null, null, '', '', G), texto('rpc', 'Your own RPC', '', 'If filled in, real orders also go out through it.', G), texto('servidor', 'Sending server', '', 'Empty uses ours.', G)] },
 ];
 export const CAMPOS = Object.fromEntries(GRUPOS.flatMap((g) => g.campos.map((c) => [c.id, c])));
 export const GRUPO_DE = Object.fromEntries(GRUPOS.flatMap((g) => g.campos.map((c) => [c.id, g.id])));
@@ -121,35 +120,35 @@ export const SEPARADOS = GRUPOS.filter((g) => !g.comum).map((g) => g.id);
 const doGrupo = (g) => GRUPOS.find((x) => x.id === g).campos.map((c) => c.id);
 // O que abre quando a pessoa clica em cada parte do painel. Os grupos inteiros tambem abrem de la.
 export const PARTES = {
-  antes: { nome: 'Antes de comprar', grupo: 'topo', ids: ['fatos_antes', 'maiores_n', 'dev_conta', 'dev_mau', 'maiores_mau', 'fatos_sempre'] }, com: { nome: 'Com posição', grupo: 'topo', ids: ['lucro_em', 'lucro_junto', 'fatos_com', 'valores_em', 'fatos_sempre'] },
-  risco: { nome: 'Se venderem antes', grupo: 'avisos', ids: ['risco_quem', 'maiores_n', 'dev_conta', 'aviso_grandes', 'aviso_minimo', 'aviso_segundos'] },
-  compra: { nome: 'Botões de compra', grupo: 'botoes', ids: ['compra_valores', 'compra_clique', 'cor_compra', 'painel_colunas'] }, slip_compra: { nome: 'Slippage da compra', grupo: 'compra', ids: ['compra_slippage', 'par_folga', 'linha_compra'] },
-  venda: { nome: 'Botões de venda', grupo: 'botoes', ids: ['venda_partes', 'venda_clique', 'venda_inicial', 'cor_venda'] }, slip_venda: { nome: 'Slippage da venda', grupo: 'venda', ids: ['venda_slippage', 'linha_venda'] },
-  rodape: { nome: 'Rodapé', grupo: 'painel', ids: ['rodape_itens', 'atualiza_ms'] }, ...Object.fromEntries(GRUPOS.map((g) => [`g_${g.id}`, { nome: g.nome, grupo: g.id, ids: doGrupo(g.id) }])),
+  antes: { nome: 'Before buying', grupo: 'topo', ids: ['fatos_antes', 'maiores_n', 'dev_conta', 'dev_mau', 'maiores_mau', 'fatos_sempre'] }, com: { nome: 'With a position', grupo: 'topo', ids: ['lucro_em', 'lucro_junto', 'fatos_com', 'valores_em', 'fatos_sempre'] },
+  risco: { nome: 'If they sell first', grupo: 'avisos', ids: ['risco_quem', 'maiores_n', 'dev_conta', 'aviso_grandes', 'aviso_minimo', 'aviso_segundos'] },
+  compra: { nome: 'Buy buttons', grupo: 'botoes', ids: ['compra_valores', 'compra_clique', 'cor_compra', 'painel_colunas'] }, slip_compra: { nome: 'Buy slippage', grupo: 'compra', ids: ['compra_slippage', 'par_folga', 'linha_compra'] },
+  venda: { nome: 'Sell buttons', grupo: 'botoes', ids: ['venda_partes', 'venda_clique', 'venda_inicial', 'cor_venda'] }, slip_venda: { nome: 'Sell slippage', grupo: 'venda', ids: ['venda_slippage', 'linha_venda'] },
+  rodape: { nome: 'Footer', grupo: 'painel', ids: ['rodape_itens', 'atualiza_ms'] }, ...Object.fromEntries(GRUPOS.map((g) => [`g_${g.id}`, { nome: g.nome, grupo: g.id, ids: doGrupo(g.id) }])),
 };
 const tudo = (v) => Object.fromEntries(Object.keys(CAMINHOS).map((id) => [`${id}_ligado`, v]));
 export const PERFIS = {
-  Barato: {},
-  'Rápido': { ...tudo(true), prioridade_sol: 0.001, simula_antes: false, compra_slippage: 25, venda_slippage: 40 },
+  Cheap: {},
+  Fast: { ...tudo(true), prioridade_sol: 0.001, simula_antes: false, compra_slippage: 25, venda_slippage: 40 },
 };
 
-const br = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 9 });
+const br = (x) => Number(x).toLocaleString('en-US', { maximumFractionDigits: 9 });
 // Lista de { id, t }: qual opcao esta errada e o que dizer embaixo dela.
 export function valida(cfg) {
   const E = []; const erro = (id, t) => E.push({ id, t });
   for (const [id, c] of Object.entries(CAMPOS)) {
-    const v = cfg[id]; const fora = (x) => typeof x !== 'number' || !Number.isFinite(x) || x < c.min || x > c.max; const faixa = `Use de ${br(c.min)} a ${br(c.max)} ${c.un || ''}`.trim();
+    const v = cfg[id]; const fora = (x) => typeof x !== 'number' || !Number.isFinite(x) || x < c.min || x > c.max; const faixa = `Use ${br(c.min)} to ${br(c.max)} ${c.un || ''}`.trim();
     if (c.tipo === 'numero' && fora(v)) erro(id, faixa);
-    if (c.tipo === 'lista') { if (!Array.isArray(v) || !v.length) erro(id, 'Deixe pelo menos um'); else if (v.length > 12) erro(id, 'No máximo 12'); else if (c.min === null ? v.some((x) => typeof x !== 'string' || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)) : v.some(fora)) erro(id, c.min === null ? 'Use só o endereço, como axiom.trade' : faixa); }
-    if (c.tipo === 'ordem' && (!Array.isArray(v) || new Set(v).size !== v.length || v.some((x) => !c.itens.some(([k]) => k === x)))) erro(id, 'Opção inválida'); else if (c.tipo === 'ordem' && v.length < c.minimo) erro(id, 'Deixe pelo menos um');
-    if (c.tipo === 'escolha' && !c.opcoes.some(([k]) => k === v)) erro(id, 'Opção inválida');
-    if (c.tipo === 'sim' && typeof v !== 'boolean') erro(id, 'Use ligado ou desligado');
-    if ((c.tipo === 'texto' || c.tipo === 'tecla') && typeof v !== 'string') erro(id, 'Use texto');
-    if (c.tipo === 'texto' && v && !/^https:\/\/[^\s/]+/.test(v)) erro(id, 'Use um endereço que comece com https://');
-    if (c.tipo === 'cor' && !/^(#[0-9a-f]{6})?$/i.test(v)) erro(id, 'Cor inválida');
+    if (c.tipo === 'lista') { if (!Array.isArray(v) || !v.length) erro(id, 'Keep at least one'); else if (v.length > 12) erro(id, '12 at most'); else if (c.min === null ? v.some((x) => typeof x !== 'string' || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(x)) : v.some(fora)) erro(id, c.min === null ? 'Use just the address, like axiom.trade' : faixa); }
+    if (c.tipo === 'ordem' && (!Array.isArray(v) || new Set(v).size !== v.length || v.some((x) => !c.itens.some(([k]) => k === x)))) erro(id, 'Invalid option'); else if (c.tipo === 'ordem' && v.length < c.minimo) erro(id, 'Keep at least one');
+    if (c.tipo === 'escolha' && !c.opcoes.some(([k]) => k === v)) erro(id, 'Invalid option');
+    if (c.tipo === 'sim' && typeof v !== 'boolean') erro(id, 'Use on or off');
+    if ((c.tipo === 'texto' || c.tipo === 'tecla') && typeof v !== 'string') erro(id, 'Use text');
+    if (c.tipo === 'texto' && v && !/^https:\/\/[^\s/]+/.test(v)) erro(id, 'Use an address that starts with https://');
+    if (c.tipo === 'cor' && !/^(#[0-9a-f]{6})?$/i.test(v)) erro(id, 'Invalid color');
   }
-  if (!Object.keys(CAMINHOS).some((id) => cfg[`${id}_ligado`])) erro('jito_ligado', 'Deixe pelo menos um caminho de envio ligado');
-  const usadas = new Map(); for (const c of Object.values(CAMPOS)) { const t = c.tipo === 'tecla' && cfg[c.id]; if (!t) continue; if (usadas.has(t)) erro(c.id, `${t} já é: ${usadas.get(t)}`); else usadas.set(t, c.nome); }
+  if (!Object.keys(CAMINHOS).some((id) => cfg[`${id}_ligado`])) erro('jito_ligado', 'Keep at least one sending route on');
+  const usadas = new Map(); for (const c of Object.values(CAMPOS)) { const t = c.tipo === 'tecla' && cfg[c.id]; if (!t) continue; if (usadas.has(t)) erro(c.id, `${t} is already: ${usadas.get(t)}`); else usadas.set(t, c.nome); }
   return E;
 }
 // Opcao que nao existe mais (a venda automatica saiu na 0.3.0) e descartada, venha de perfil salvo ou importado.
@@ -177,10 +176,10 @@ export function custoEnvio(cfg) {
 }
 // Taxa do grupo: um pedaco de cada ordem de quem entrou por convite vai para quem mantem o servidor. O convite e a tela de ligar dizem quanto e o que ela paga, antes da primeira ordem. A carteira e o tamanho vem do servidor, mas o teto fica aqui dentro: nem um servidor invadido cobra mais que 0,25%.
 export const CASA_MAX = 25; export const casaBoa = (x) => (x && Number.isInteger(x.bps) && x.bps > 0 && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.carteira || '') ? { carteira: x.carteira, bps: Math.min(CASA_MAX, x.bps) } : null);
-export const taxaCasa = (cfg, sol) => (cfg.casa ? (sol * cfg.casa.bps) / 10000 : 0); export const casaTxt = (bps, pt = true) => `${((bps || 0) / 100).toLocaleString(pt ? 'pt-BR' : 'en-US', { maximumFractionDigits: 2 })}%`;
+export const taxaCasa = (cfg, sol) => (cfg.casa ? (sol * cfg.casa.bps) / 10000 : 0); export const casaTxt = (bps) => `${((bps || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
 // Quem paga essa taxa nao le "0% fee" em lugar nenhum: ali entra so o nome.
-export const semZero = (s) => String(s).replace(/Ligar 0% fee/g, 'Ligar o Tatu').replace(/\b[Tt]he 0% fee/g, 'Tatu').replace(/a taxa 0%/g, 'o Tatu').replace(/com (?:taxa 0%|0% fee)/g, 'com o Tatu').replace(/(?<![\d.,])(?:taxa 0%|0% fee|0%)/g, 'Tatu');
-export const fraseTaxa = (bps) => `${casaTxt(bps)} de cada ordem paga a estrutura que faz ela chegar rápido.`;
+export const semZero = (s) => String(s).replace(/\b[Tt]he 0% fee/g, 'Tatu').replace(/(?<![\d.,])0%(?: fee)?/g, 'Tatu');
+export const fraseTaxa = (bps) => `${casaTxt(bps)} of each order pays for the infrastructure that gets it in fast.`;
 // So o que a rede exige: SOL para pagar a compra e sobrar a taxa da venda (conta de SOL embrulhado mais a rede). Sem isso a pessoa compra e nao consegue vender.
 export const PRA_VENDER = 0.002;
-export const falta = (cfg, { sol, saldo }) => (saldo !== undefined && saldo - sol - taxaCasa(cfg, sol) - custoEnvio(cfg) < PRA_VENDER ? `Saldo insuficiente: a carteira tem ${br(Number(saldo.toFixed(4)))} SOL` : null);
+export const falta = (cfg, { sol, saldo }) => (saldo !== undefined && saldo - sol - taxaCasa(cfg, sol) - custoEnvio(cfg) < PRA_VENDER ? `Not enough SOL: the wallet has ${br(Number(saldo.toFixed(4)))} SOL` : null);

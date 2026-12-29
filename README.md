@@ -1,22 +1,26 @@
 # Tatu
 
-Extensão de Chrome. Você aperta o Buy e o Sell do próprio Axiom, e a ordem sai por outra rota, sem a taxa de 1% dele.
+A Chrome extension. You press Axiom's own Buy and Sell, and the order goes out by another route, without its 1% fee.
 
-O Axiom não autoriza programas que mudam o site dele e pode suspender contas. Use por sua conta e risco.
+Tatu is Portuguese for armadillo: it goes under the toll.
 
-## A chave é sua, e só sua
+Axiom does not authorize programs that change its site and can suspend accounts. Use it at your own risk. Tatu is not affiliated with Axiom.
 
-- A chave privada entra no seu Chrome e nunca vai para o servidor. Ele só recebe a ordem já assinada.
-- `src/ext/chaveiro.js`: a chave de operar é guardada pelo Chrome e só assina. Pedir para exportar dá erro, até para este código.
-- `src/core/cofre.js`: a cópia que você pode ver fica cifrada. Se você pôs senha, só ela abre.
-- `src/ext/custodia.js`: todo pedido da extensão à internet passa por aqui. Se levar uma chave, não sai.
+## The key is yours, and only yours
 
-O que isto não protege: operar não pede senha, então quem usar o seu Chrome consegue comprar e vender, e um vírus que leia os arquivos do Chrome alcança a chave. Use uma carteira só para operar.
+- The private key goes into your Chrome and never to the server. The server only gets the order, already signed.
+- `src/ext/chaveiro.js`: Chrome holds the trading key and it can only sign. Asking to export it fails, even for this code.
+- `src/core/cofre.js`: the copy you can view is encrypted. If you set a password, only the password opens it.
+- `src/ext/custodia.js`: every request the extension makes to the internet goes through here. If it carries a key, it does not leave.
 
-## O que tem aqui
+What this does not protect you from: trading does not ask for a password, so anyone using your Chrome can buy and sell, and a virus that reads Chrome's files can reach the key. Use a wallet just for trading.
 
-- `src/core`: mercados, montagem da ordem e cofre.
-- `src/ext`: a extensão.
-- `testes/cofre-dentro.mjs`: prova o cofre por dentro. Roda com `node testes/cofre-dentro.mjs`, sem instalar nada.
+## What is in here
 
-Para montar: `npm install` e `SERVIDOR=... ACESSO=... DEMO=... node constroi.mjs`. O servidor que entrega a ordem à rede não está aqui, e o endereço dele também não. A busca pela moeda original e pelo criador usa código de outro repositório (`lucasmsdev/ext-search-lore`), que precisa estar ao lado para o `node constroi.mjs` completar.
+- `src/core`: markets, order building and the vault.
+- `src/ext`: the extension.
+- `testes/cofre-dentro.mjs`: tests the vault from the inside. Run it with `node testes/cofre-dentro.mjs`, nothing to install.
+
+The names in the code and its comments are in Portuguese.
+
+To build: `npm install` and `SERVIDOR=... ACESSO=... DEMO=... node constroi.mjs`. The server that hands the order to the network is not here, and neither is its address. The search for the original coin and its creator uses code from another repository (`lucasmsdev/ext-search-lore`), which has to sit next to this one for `node constroi.mjs` to finish.

@@ -9,13 +9,13 @@ const publica = async (semente) => deB64((await S.exportKey('jwk', await chave(s
 const daSenha = async (senha, sal, sai = false) => S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: VOLTAS }, await S.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, sai, ['encrypt', 'decrypt']);
 export async function cria() { const semente = crypto.getRandomValues(new Uint8Array(32)); return { semente, endereco: para58(await publica(semente)) }; }
 export async function importa(texto) {
-  const t = String(texto).trim(); let b; try { b = t.startsWith('[') ? Uint8Array.from(JSON.parse(t)) : de58(t); } catch { throw new Error('Isso não parece uma chave da Solana'); }
-  if (b.length === 32) throw new Error('Isso é o endereço público. Aqui entra a chave privada'); if (b.length !== 64) throw new Error('Isso não parece uma chave da Solana'); const semente = b.slice(0, 32); const pub = await publica(semente); if (pub.some((x, i) => x !== b[32 + i])) throw new Error('A chave está incompleta ou trocada'); return { semente, endereco: para58(pub) };
+  const t = String(texto).trim(); let b; try { b = t.startsWith('[') ? Uint8Array.from(JSON.parse(t)) : de58(t); } catch { throw new Error('This does not look like a Solana key'); }
+  if (b.length === 32) throw new Error('This is the public address. The private key goes here'); if (b.length !== 64) throw new Error('This does not look like a Solana key'); const semente = b.slice(0, 32); const pub = await publica(semente); if (pub.some((x, i) => x !== b[32 + i])) throw new Error('The key is incomplete or mixed up'); return { semente, endereco: para58(pub) };
 }
 export const exporta = async (semente) => para58(Uint8Array.from([...semente, ...(await publica(semente))]));
-export async function tranca(semente, senha) { if (typeof senha !== 'string' || senha.length < 8) throw new Error('Use uma senha com 8 caracteres ou mais'); const sal = crypto.getRandomValues(new Uint8Array(16)); const k = await daSenha(senha, sal); return { v: 1, sal: paraB64(sal), ...(await cifra(k, semente)), endereco: para58(await publica(semente)), caixa: await fazCaixa(k) }; }
+export async function tranca(semente, senha) { if (typeof senha !== 'string' || senha.length < 8) throw new Error('Use a password with 8 characters or more'); const sal = crypto.getRandomValues(new Uint8Array(16)); const k = await daSenha(senha, sal); return { v: 1, sal: paraB64(sal), ...(await cifra(k, semente)), endereco: para58(await publica(semente)), caixa: await fazCaixa(k) }; }
 // So a primeira. Serve para uma carteira guardada sozinha e para conferir a senha.
-export async function abre(cofre, senha) { const { mais: _, ...um } = cofre; const s = (await abreTodas(um, senha)).sementes[cofre.endereco]; if (!s) throw new Error('Senha errada'); return s; }
+export async function abre(cofre, senha) { const { mais: _, ...um } = cofre; const s = (await abreTodas(um, senha)).sementes[cofre.endereco]; if (!s) throw new Error('Wrong password'); return s; }
 // A chave de operar: entra no Chrome e nao sai mais.
 export const soAssina = (semente) => chave(semente, false);
 export const assina = async (k, msg) => new Uint8Array(await S.sign('Ed25519', k instanceof CryptoKey ? k : await soAssina(k), msg));
@@ -27,25 +27,25 @@ const decifra = async (k, x) => new Uint8Array(await S.decrypt({ name: 'AES-GCM'
 // ---- A caixa. Por carteira nova no cofre nao pede senha: qualquer um poe, so a senha tira. Cada chave vai cifrada para a caixa com um par descartavel, e a chave que abre a caixa fica cifrada com a senha.
 const EC = { name: 'ECDH', namedCurve: 'P-256' }; const cru = async (k) => new Uint8Array(await S.exportKey('raw', k)); const pubDe = (x) => S.importKey('raw', deB64(x), EC, false, []);
 const deDois = async (priv, pub, sal, usos) => S.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: sal, info: new TextEncoder().encode('caixa') }, await S.importKey('raw', await S.deriveBits({ name: 'ECDH', public: pub }, priv, 256), 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, usos);
-const lacra = async (caixa, endereco, semente) => { const p = await S.generateKey(EC, false, ['deriveBits']); const e = await cru(p.publicKey); const k = await deDois(p.privateKey, await pubDe(caixa.pub), e, ['encrypt', 'decrypt']); const x = { endereco, e: paraB64(e), ...(await cifra(k, semente)) }; if (!iguais(await decifra(k, x), semente)) throw new Error('Não consegui guardar esta chave'); return x; };
+const lacra = async (caixa, endereco, semente) => { const p = await S.generateKey(EC, false, ['deriveBits']); const e = await cru(p.publicKey); const k = await deDois(p.privateKey, await pubDe(caixa.pub), e, ['encrypt', 'decrypt']); const x = { endereco, e: paraB64(e), ...(await cifra(k, semente)) }; if (!iguais(await decifra(k, x), semente)) throw new Error('Could not store this key'); return x; };
 const abreCaixa = async (k, caixa) => S.importKey('pkcs8', await decifra(k, caixa), EC, false, ['deriveBits']); const deslacra = async (priv, x) => { const e = deB64(x.e); return decifra(await deDois(priv, await pubDe(x.e), e, ['decrypt']), x); };
 // Faz a caixa e prova, antes de usar, que o que entra nela sai igual com a chave da senha.
-async function fazCaixa(k) { const p = await S.generateKey(EC, true, ['deriveBits']); const caixa = { pub: paraB64(await cru(p.publicKey)), ...(await cifra(k, new Uint8Array(await S.exportKey('pkcs8', p.privateKey)))) }; const x = crypto.getRandomValues(new Uint8Array(32)); if (!iguais(await deslacra(await abreCaixa(k, caixa), await lacra(caixa, 'prova', x)), x)) throw new Error('Não consegui preparar o cofre'); return caixa; }
+async function fazCaixa(k) { const p = await S.generateKey(EC, true, ['deriveBits']); const caixa = { pub: paraB64(await cru(p.publicKey)), ...(await cifra(k, new Uint8Array(await S.exportKey('pkcs8', p.privateKey)))) }; const x = crypto.getRandomValues(new Uint8Array(32)); if (!iguais(await deslacra(await abreCaixa(k, caixa), await lacra(caixa, 'prova', x)), x)) throw new Error('Could not prepare the vault'); return caixa; }
 // Cofre de versao antiga ganha a caixa na hora em que a senha e digitada.
 export const comCaixa = async (cofre, chaveCrua) => (cofre.caixa ? cofre : { ...cofre, caixa: await fazCaixa(await S.importKey('raw', chaveCrua, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])) });
 // Abre todas de uma vez. Uma estragada nao impede as outras: vai em `ruins`. O que sai so vale se for mesmo a chave daquele endereco.
 export async function abreTodas(cofre, senha) {
-  const k = await daSenha(String(senha), deB64(cofre.sal), true); const L = itens(cofre); let priv = null; const sementes = {}; const ruins = []; if (cofre.caixa) try { priv = await abreCaixa(k, cofre.caixa); } catch { throw new Error('Senha errada'); }
-  for (const [i, x] of L.entries()) try { const s = x.e ? await deslacra(priv, x) : await decifra(k, x); if (para58(await publica(s)) !== x.endereco) throw new Error('trocada'); sementes[x.endereco] = s; } catch { if (!i && !priv) throw new Error('Senha errada'); ruins.push(x.endereco); } return { chave: await cru(k), sementes, ruins };
+  const k = await daSenha(String(senha), deB64(cofre.sal), true); const L = itens(cofre); let priv = null; const sementes = {}; const ruins = []; if (cofre.caixa) try { priv = await abreCaixa(k, cofre.caixa); } catch { throw new Error('Wrong password'); }
+  for (const [i, x] of L.entries()) try { const s = x.e ? await deslacra(priv, x) : await decifra(k, x); if (para58(await publica(s)) !== x.endereco) throw new Error('trocada'); sementes[x.endereco] = s; } catch { if (!i && !priv) throw new Error('Wrong password'); ruins.push(x.endereco); } return { chave: await cru(k), sementes, ruins };
 }
 // Poe mais uma, pela caixa, sem senha nenhuma.
 export async function junta(cofre, semente) {
-  const endereco = para58(await publica(semente)); if (enderecosDo(cofre).includes(endereco)) return { cofre, endereco, repetida: true }; if (!cofre.caixa) throw new Error('Digite a senha antes'); return { cofre: { ...cofre, mais: [...(cofre.mais || []), await lacra(cofre.caixa, endereco, semente)] }, endereco };
+  const endereco = para58(await publica(semente)); if (enderecosDo(cofre).includes(endereco)) return { cofre, endereco, repetida: true }; if (!cofre.caixa) throw new Error('Type the password first'); return { cofre: { ...cofre, mais: [...(cofre.mais || []), await lacra(cofre.caixa, endereco, semente)] }, endereco };
 }
 // O mesmo cofre com outra senha. So devolve depois de abrir o novo e ver que cada chave voltou igual.
 export async function refaz(cofre, sementes, senha) {
-  const L = enderecosDo(cofre); if (L.some((e) => !sementes[e])) throw new Error('Falta abrir uma das carteiras'); let novo = await tranca(sementes[L[0]], senha); for (const e of L.slice(1)) novo = (await junta(novo, sementes[e])).cofre;
-  const A = await abreTodas(novo, senha); if (A.ruins.length || L.some((e) => !A.sementes[e] || A.sementes[e].some((b, i) => b !== sementes[e][i]))) throw new Error('Não consegui trocar a senha'); return novo;
+  const L = enderecosDo(cofre); if (L.some((e) => !sementes[e])) throw new Error('One of the wallets still has to be unlocked'); let novo = await tranca(sementes[L[0]], senha); for (const e of L.slice(1)) novo = (await junta(novo, sementes[e])).cofre;
+  const A = await abreTodas(novo, senha); if (A.ruins.length || L.some((e) => !A.sementes[e] || A.sementes[e].some((b, i) => b !== sementes[e][i]))) throw new Error('Could not change the password'); return novo;
 }
 // Tira uma. Se era a primeira, a seguinte toma o lugar dela.
 export function semEsta(cofre, endereco) { const [um, ...mais] = itens(cofre).filter((x) => x.endereco !== endereco); if (!um) return null; const { v, sal, caixa } = cofre; return { v, sal, ...(caixa && { caixa }), ...um, ...(mais.length && { mais }) }; }
