@@ -15,7 +15,7 @@ async function estadoSo() { const perfis = await le('perfis', PERFIS); let ativo
 const ligacao = { ruim: 0, bom: 1, corte: '' }; const foraDoAr = () => ligacao.ruim > ligacao.bom; const DEMORAM = new Set(['envia', 'livre', 'troca', 'simula', 'grandes', 'bolso']);
 async function servidor(cfg, rota, corpo) {
   await pronto; const r = await fetch(`${cfg.servidor || acesso.ordem}/${rota}`, { method: 'POST', credentials: 'omit', cache: 'no-store', headers: { 'x-acesso': acesso.codigo, 'x-aparelho': await aparelho(), 'content-type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(DEMORAM.has(rota) ? 8000 : 4500) }).catch(() => null);
-  if (!r || [502, 503, 504].includes(r.status)) { if (rota !== 'vive') ligacao.ruim = Date.now(); throw new Error(SEM); } const j = await r.json().catch(() => ({ erro: 'The server sent a bad answer' })); if (r.ok || r.status === 400) ligacao.bom = Date.now();
+  if (!r || [502, 503, 504].includes(r.status)) { if (rota !== 'vive' && rota !== 'dia') ligacao.ruim = Date.now(); throw new Error(SEM); } const j = await r.json().catch(() => ({ erro: 'The server sent a bad answer' })); if (r.ok || r.status === 400) ligacao.bom = Date.now();
   if (j.acesso && (r.status === 401 || r.status === 403)) { ligacao.bom = Date.now(); if (ligacao.corte !== j.erro) { ligacao.corte = j.erro; avisaAbas(); } } else if (r.ok && ligacao.corte) { ligacao.corte = ''; avisaAbas(); } if (!r.ok) throw new Error(j.erro); return j;
 }
 // O script que roda na pagina do site nao le nem escreve o que a extensao guarda: so conversa por mensagem.
@@ -116,6 +116,13 @@ async function aplica(p, valor) {
 }
 async function desfaz(p) {
   if (p.aplicado) { const R = await porCarteira(); const reais = (R[p.dono] ||= {}); if (p.lado === 'compra') { const r = reais[p.mint]; if (r) { r.entrou -= p.aplicado; r.custo -= p.aplicado; if (r.entrou <= 1e-9) delete reais[p.mint]; } } else if (p.antes) reais[p.mint] = p.antes; await grava({ reaisDe: R, historicoReal: (await le('historicoReal', [])).filter((q) => q.sig !== p.sig) }); }
+}
+// Quanto a carteira ganhou ou perdeu hoje, lido na rede pelo servidor: toda venda conta, tenha saido pelo Tatu ou pelo Axiom. O que fica guardado aqui so conhece as ordens do Tatu e some quando a extensao e reinstalada. Nunca segura a janelinha: mostra o ultimo que sabe e atualiza por tras.
+const oDia = { k: '', r: null, em: 0, indo: null };
+async function leDia(cfg, donos) {
+  if (!donos.length) return null; const desde = new Date().setHours(0, 0, 0, 0); const k = `${desde}|${donos.join()}`; if (oDia.k !== k) Object.assign(oDia, { k, r: null, em: 0, indo: null });
+  if (!oDia.indo && Date.now() - oDia.em > 3000) { const p = servidor(cfg, 'dia', { donos: donos.slice(0, 20), desde }).then((r) => { if (oDia.k !== k) return; if (r.lendo) oDia.em = 0; else Object.assign(oDia, { r, em: Date.now() }); }, () => { if (oDia.k === k) oDia.em = Date.now(); }).finally(() => { if (oDia.indo === p) oDia.indo = null; }); oDia.indo = p; }
+  if (!oDia.r) await Promise.race([oDia.indo, dorme(350)]); return oDia.r;
 }
 // Quanto passou pelos botoes do Axiom sem a taxa de 1% dele, por mes. Fica so neste navegador.
 async function poupa(p, r) { if (!p.ax) return; const E = await le('economia', {}); const m = hoje().slice(0, 7); const x = E[m] || { vol: 0, n: 0 }; E[m] = { vol: x.vol + (p.lado === 'compra' ? p.sol : Math.abs(r.lamports) / 1e9), n: x.n + 1 }; await grava({ economia: Object.fromEntries(Object.entries(E).sort().slice(-12)) }); }
@@ -404,8 +411,9 @@ const cofres = {
   async aba_axiom({ recarrega }) { const ax = await noAxiom(); if (!ax.aba) { await chrome.tabs.create({ url: 'https://axiom.trade/pulse' }); return { ok: true }; } await chrome.tabs.update(ax.id, { active: true }); await chrome.windows.update(ax.janela, { focused: true }).catch(() => {}); if (recarrega) await chrome.tabs.reload(ax.id); return { ok: true }; },
   // Tudo que a janelinha do icone mostra.
   async icone() {
-    olhaVersao(); const { cofre, real } = await modo(); const { cfg } = await estado(); const meus = enderecosDo(cofre); const [S, ax] = await Promise.all([saldosDe(cfg, meus), noAxiom()]); const E = await le('economia', {}); const mes = E[hoje().slice(0, 7)] || { vol: 0, n: 0 }; const zero = new Date().setHours(0, 0, 0, 0); const H = (await le('historicoReal', [])).filter((x) => x.em >= zero && x.custo > 0);
-    return { tem: !!cofre, endereco: cofre?.endereco || null, aberta: !!(cofre && (await aberta())), semSenha: !!(await chaveSozinha()), real, nativo: cfg.painel_encaixe === 'nativo', ligado: cfg.nativo_ligado, treina: cfg.nativo_treino === true, saldo: S[cofre?.endereco] ?? null, carteiras: meus.map((e) => ({ endereco: e, saldo: S[e] ?? null })), ax, mes, hoje: H.length ? H.reduce((a, x) => a + x.recebe - x.custo, 0) : null, corte: ligacao.corte, fora: foraDoAr(), guardadas: (await le('guardados', [])).map((x) => x.endereco), versao: VERSAO, nova: await le('versaoNova', null), pagina: acesso.pagina, dono: acesso.dono, casa: cfg.casa?.bps || 0, convites: acesso.dono ? `${acesso.base}/convites` : null };
+    // O resultado do dia vem da carteira, e nao das ordens que passaram por aqui.
+    olhaVersao(); const { cofre, real } = await modo(); const { cfg } = await estado(); const meus = enderecosDo(cofre); const [S, ax, dia] = await Promise.all([saldosDe(cfg, meus), noAxiom(), real ? leDia(cfg, meus) : null]); const E = await le('economia', {}); const mes = E[hoje().slice(0, 7)] || { vol: 0, n: 0 };
+    return { tem: !!cofre, endereco: cofre?.endereco || null, aberta: !!(cofre && (await aberta())), semSenha: !!(await chaveSozinha()), real, nativo: cfg.painel_encaixe === 'nativo', ligado: cfg.nativo_ligado, treina: cfg.nativo_treino === true, saldo: S[cofre?.endereco] ?? null, carteiras: meus.map((e) => ({ endereco: e, saldo: S[e] ?? null })), ax, mes, hoje: dia?.vendas ? dia.sol : null, hojeLendo: real && !dia, semCusto: dia?.semCusto || 0, corte: ligacao.corte, fora: foraDoAr(), guardadas: (await le('guardados', [])).map((x) => x.endereco), versao: VERSAO, nova: await le('versaoNova', null), pagina: acesso.pagina, dono: acesso.dono, casa: cfg.casa?.bps || 0, convites: acesso.dono ? `${acesso.base}/convites` : null };
   },
   async abre_opcoes({ campo, janela }) { abreOpcoes(janela ? { windowId: janela } : null, campo); return { ok: true }; },
   async cofre_abre({ senha }) { await destranca(senha); tentou = ''; avisaAbas(); return { ok: true }; },
