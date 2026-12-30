@@ -95,7 +95,7 @@ export const GRUPOS = [
     esc('historia_ia', 'AI summary', 'abrir', [['abrir', 'When I open the research'], ['sempre', 'On every coin I open'], ['nunca', 'Never']]),
     esc('ia_completa', 'AI deep research', 'botao', [['botao', 'Only when I ask'], ['junto', 'Right after the summary']], 'Searches the web, big X accounts and similar coins. Takes 1 to 2 minutes and costs much more than the summary.'),
     esc('ia_modelo', 'Deep research model', 'claude-opus-5-6', [['claude-opus-5-6', 'Opus 5.6, best analysis'], ['claude-sonnet-5-6', 'Sonnet 5.6, balanced'], ['claude-haiku-5-5', 'Haiku 5.5, cheapest']]), esc('ia_esforco', 'Depth', 'medium', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]),
-    n('ia_buscas', 'Most web searches per coin', 5, 1, 10, ''), n('ia_guarda', 'Keep the research for', 12, 0, 168, 'h', 'Opening the same coin again within this time does not cost again.'),
+    n('ia_buscas', 'Most web searches per coin', 3, 1, 3, ''), n('ia_guarda', 'Keep the research for', 12, 0, 168, 'h', 'Opening the same coin again within this time does not cost again.'),
   ] },
   { id: 'lista', nome: 'Coin list', nota: 'The card that opens when you hover over a coin on the site\'s list.', comum: true, campos: [
     sim('lista_ligada', 'Open on hover', true), esc('lista_tecla', 'Open when', 'nada', [['nada', 'Hovering'], ['Alt', 'Holding Alt'], ['Shift', 'Holding Shift']]), n('lista_espera_ms', 'Wait for the mouse to rest for', 250, 0, 3000, 'ms', '', { passo: 50 }),

@@ -1,6 +1,6 @@
-import { searchPairs, normalizePair } from '../src/lore/dexscreener.js';
-import { getProfile, getTweet, parseTwitterUrl } from '../src/lore/twitter.js';
-import { truncate } from '../src/lore/http.js';
+import { searchPairs, normalizePair } from '../../../src/lore/dexscreener.js';
+import { getProfile, getTweet, parseTwitterUrl } from '../../../src/lore/twitter.js';
+import { truncate } from '../../../src/lore/http.js';
 
 // Client-side tools the full research can call, plus the checks that keep their output honest.
 

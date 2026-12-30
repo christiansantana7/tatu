@@ -1,6 +1,6 @@
 // A IA da pesquisa, trazida do Lore Finder: resumo rapido (Haiku, sem web) e pesquisa completa (web, X e moedas parecidas).
-// Roda so no servidor. A chave da API nunca vai para a extensao.
-import Anthropic from '@anthropic-ai/sdk'; import { custo } from './gasto.js';
+// Roda so no Supabase. A chave da API nunca vai para a extensao.
+import Anthropic from '@anthropic-ai/sdk'; import { custo } from './custo.js';
 import { RESEARCH_REPORT_FIELDS, RESEARCH_TOOLS, TOKEN_SEARCH_TOOL_NAME, X_LOOKUP_TOOL_NAME, createToolState, resolveBigAccounts, resolveSimilarTokens, runResearchTool } from './ferramentas.js';
 
 export class FalhaIa extends Error { constructor(codigo) { super(codigo); this.codigo = codigo; } }
@@ -61,27 +61,36 @@ export function limpa(x, achados = []) {
 // O resumo rapido nao le a web: um @ que nao esta nos dados da moeda e invencao.
 export function soConhecidos(gente, contexto) { const ha = new Set([...JSON.stringify(contexto).matchAll(/(?:@|(?:x|twitter)\.com\/|"(?:handle|authorHandle)":")([A-Za-z0-9_]{1,15})/gi)].map((m) => m[1].toLowerCase())); return gente.filter((g) => !g.xHandle || ha.has(g.xHandle.toLowerCase())); }
 
+// Espera a resposta ate a hora de a funcao acabar. Cortada no meio, a conta soma o que da para saber que ja foi gasto.
+async function espera(fluxo, acaba, gastou) {
+  let tarde = false; const relogio = setTimeout(() => { tarde = true; fluxo.abort(); }, Math.max(0, acaba - Date.now()));
+  try { const r = await fluxo.finalMessage(); const usd = custo(r.model, r.usage); await gastou(usd); return { r, usd }; }
+  catch (e) { const m = fluxo.currentMessage; if (tarde && m) { const letras = JSON.stringify(m.content).length; await gastou(custo(m.model, { ...m.usage, output_tokens: Math.max(m.usage.output_tokens || 0, Math.ceil(letras / 3)) })); } throw tarde ? new FalhaIa('demorou') : e; }
+  finally { clearTimeout(relogio); }
+}
 const PEDACO = /"tldr"\s*:\s*"((?:[^"\\]|\\.)*)"/;
-export async function resumo({ cliente, contexto, gastou, passo, previa }) {
+export async function resumo({ cliente, contexto, acaba, gastou, passo, previa }) {
   passo('the AI is reading…');
   const fluxo = cliente.messages.stream({ model: RAPIDO, max_tokens: 2000, thinking: { type: 'disabled' }, output_config: { effort: 'low', format: { type: 'json_schema', schema: RELATORIO } }, system: RAPIDA, messages: [{ role: 'user', content: pergunta(contexto) }] });
   let mostrou = false; fluxo.on('text', (_, ate) => { const m = !mostrou && ate.match(PEDACO); if (m) { mostrou = true; try { previa(JSON.parse(`"${m[1]}"`)); } catch { /* so perde a previa */ } } });
-  const r = await fluxo.finalMessage(); gastou(custo(r.model, r.usage));
+  const { r } = await espera(fluxo, acaba, gastou);
   if (r.stop_reason === 'refusal') throw new FalhaIa('recusou'); if (r.stop_reason !== 'end_turn') throw new FalhaIa('falhou');
   let x; try { x = JSON.parse(r.content.filter((b) => b.type === 'text').at(-1).text); } catch { throw new FalhaIa('falhou'); }
   const rel = limpa(x); rel.keyFigures = soConhecidos(rel.keyFigures, contexto); return { rel, modelo: r.model };
 }
 
-export async function completa({ cliente, contexto, modelo, esforco, buscas, teto, gastou, passo }) {
+const FECHA = 65_000; // com menos que isso pela frente, so da tempo de escrever o relatorio
+export async function completa({ cliente, contexto, modelo, esforco, buscas, teto, acaba, gastou, passo }) {
+  const curto = acaba - Date.now() < 100_000; if (curto) buscas = Math.min(buscas, 2);
   const pedido = {
     model: modelo, max_tokens: 16000, output_config: { effort: esforco }, system: COMPLETO, cache_control: { type: 'ephemeral' }, // cada volta reenvia a conversa: o cache corta quase todo esse custo
-    tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: buscas }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 3 }, ...RESEARCH_TOOLS, FERRAMENTA],
+    tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: buscas }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 1 }, ...RESEARCH_TOOLS, FERRAMENTA],
     ...(modelo !== 'claude-haiku-5-5' && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }), // se o modelo recusar, outro tenta; o Haiku nao tem isso
   };
-  const messages = [{ role: 'user', content: pergunta(contexto) }]; const achados = []; const estado = createToolState(); let usd = 0; let feitas = 0; let avisei = false; let fechando = 0;
+  const messages = [{ role: 'user', content: `${pergunta(contexto)}\n\nYou have ${curto ? 'less than one minute' : 'about 90 seconds'} in total. Make few, well-chosen searches in parallel, then deliver the report.` }]; const achados = []; const estado = createToolState(); let usd = 0; let feitas = 0; let avisei = false; let fechando = 0;
   for (let volta = 0; volta < VOLTAS; volta += 1) {
     passo(volta ? 'going on with the research…' : 'searching the web…');
-    const r = await cliente.beta.messages.stream({ ...pedido, messages }).finalMessage(); const c = custo(r.model, r.usage); usd += c; gastou(c);
+    const { r, usd: c } = await espera(cliente.beta.messages.stream({ ...pedido, messages }), acaba, gastou); usd += c;
     for (const b of r.content) {
       if (b.type === 'server_tool_use' && b.name === 'web_search') { feitas += 1; if (b.input?.query) passo(`searched “${String(b.input.query).slice(0, 80)}”`); }
       if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const x of b.content) if (x.type === 'web_search_result' && ehLink(x.url)) achados.push({ title: x.title || x.url, url: x.url });
@@ -92,7 +101,7 @@ export async function completa({ cliente, contexto, modelo, esforco, buscas, tet
     if (fechando || usd > teto * 1.5) throw new FalhaIa('falhou'); // ja pedi para fechar, ou passou muito do teto
     messages.push({ role: 'assistant', content: r.content }); if (r.stop_reason === 'pause_turn') continue; // busca longa: reenviar continua de onde parou
     const chamadas = r.content.filter((b) => b.type === 'tool_use'); const content = await Promise.all(chamadas.map((x) => runResearchTool(x, estado, contexto, passo)));
-    if (!chamadas.length || volta >= VOLTAS - 2 || usd >= teto) { fechando += 1; content.push({ type: 'text', text: `Finish now: call ${ENTREGA} with what you already found.` }); }
+    if (!chamadas.length || volta >= VOLTAS - 2 || usd >= teto || acaba - Date.now() < FECHA) { fechando += 1; content.push({ type: 'text', text: `Finish now: call ${ENTREGA} with what you already found.` }); }
     else if (feitas >= buscas && !avisei) { avisei = true; content.push({ type: 'text', text: 'You have used all the web searches. Do not search the web again.' }); }
     messages.push({ role: 'user', content });
   }
