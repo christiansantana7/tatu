@@ -3,6 +3,3 @@ dist/
 *.zip
 .env
 .env.*
-!.env.example
-servidor/pessoas.txt
-servidor/dados/

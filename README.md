@@ -8,6 +8,16 @@ Tatu is Portuguese for armadillo: it goes under the toll.
 
 Axiom does not authorize programs that change its site and can suspend accounts. Use it at your own risk. Tatu is not affiliated with Axiom.
 
+## What works without a key
+
+Install it, open any coin on Axiom and look at Token Info:
+
+- **The story**: one line on what the coin is about and who posted it. AI writes it from the linked post, the site and the picture, so it can be wrong. "Not official" means the people in the story have nothing to do with the coin.
+- **OG**: the oldest copy that migrated, paid Dexscreener and still has about $5K in the pool. **Main** is the one with the highest market cap.
+- **The percentage**: the chance that people pick this coin over its copies in the next 3 hours.
+
+The key is only needed to skip Axiom's 1%.
+
 ## The key is yours, and only yours
 
 - The private key goes into your Chrome and never to the server. The server only gets the order, already signed.
@@ -23,31 +33,17 @@ What this does not protect you from: trading does not ask for a password, so any
 - MEV Mode on your Axiom preset is respected. Reduced only uses routes that skip validators flagged for sandwiching. Secure only uses Jito.
 - P3 is Turbo: the order pays the whole priority and bribe you set there when other people are trading the same coin right now. With nobody around, it goes out cheap.
 
+## Your own connection
+
+Prices, balances and holders are read by your own browser, straight from the Solana network (`src/ext/propria.js`). If that fails, Tatu's server reads for you and the buttons keep working. Orders always go out through the server, already signed.
+
 ## What is in here
 
 - `src/core`: markets, order building and the vault.
 - `src/ext`: the extension.
-- `src/lore`: reads public data about a coin (DexScreener, pump.fun, X, Rugcheck).
-- `servidor`: the AI research server. The Claude API key lives there, never in the extension.
 - `testes/cofre-dentro.mjs`: tests the vault from the inside. Run it with `node testes/cofre-dentro.mjs`, nothing to install.
 - `testes/confere-servidor.mjs`: hands the extension bad orders, as a hacked server would, and checks that none gets signed.
-- `testes/og.mjs`: checks the labels among coins with the same ticker and name: OG for the oldest, Principal for the highest market cap.
-- `testes/ia.mjs`: checks the AI server: who gets in, the spending limits, and that the key never comes back. It uses a fake API, so it costs nothing.
 
 The names in the code and its comments are in Portuguese.
 
-## The AI server
-
-Anything inside an extension can be read by whoever installs it, so the API key stays on a server. The extension sends only the coin's address and the person's access code; the server reads the public data, writes the request to Claude and sends the answer back.
-
-1. `npm install`
-2. Copy `.env.example` to `.env` and put your `ANTHROPIC_API_KEY` in it.
-3. Create `servidor/pessoas.txt`, one person per line: the access code (the same one as in their invite, at least 8 characters), a space, and a different name for each person. Removing a line cuts that person off right away.
-4. `npm run ia`, and keep it running with systemd, pm2 or similar.
-5. In the HTTPS server you already have, send `/pesquisa` to `http://127.0.0.1:8787`, with a read timeout of 10 minutes.
-
-`.env` also sets the limits: per day in total (`TETO_DIA_USD`), per person per day (`TETO_PESSOA_USD`) and per deep research (`TETO_PESQUISA_USD`). Research in progress counts toward the daily limits, and a coin already researched is shared for 12 hours at no cost. The numbers are the server's own estimate from the published prices, so set a spending limit in the Claude Console too.
-
-## Build
-
-`npm install` and `SERVIDOR=... ACESSO=... DEMO=... node constroi.mjs`. If the AI server is not at `SERVIDOR`'s address plus `/pesquisa`, pass its full address in `IA`. The server that hands the order to the network is not here, and neither is its address. The check of where the creator fee goes (`fee-check.js`) is not here either: it has to be in `../achador-og-20261227/extensao/src/background/` for the build to finish.
+To build: `npm install` and `SERVIDOR=... ACESSO=... DEMO=... node constroi.mjs`. The server that hands the order to the network and writes the stories is not here, and neither are its address and its keys: if a key ever ends up in the package, the build deletes it and stops. The search for the original coin and its creator uses code from another repository (`lucasmsdev/ext-search-lore`), which has to sit next to this one for `node constroi.mjs` to finish.
