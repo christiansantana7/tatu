@@ -118,11 +118,11 @@ async function desfaz(p) {
   if (p.aplicado) { const R = await porCarteira(); const reais = (R[p.dono] ||= {}); if (p.lado === 'compra') { const r = reais[p.mint]; if (r) { r.entrou -= p.aplicado; r.custo -= p.aplicado; if (r.entrou <= 1e-9) delete reais[p.mint]; } } else if (p.antes) reais[p.mint] = p.antes; await grava({ reaisDe: R, historicoReal: (await le('historicoReal', [])).filter((q) => q.sig !== p.sig) }); }
 }
 // Quanto a carteira ganhou ou perdeu hoje, lido na rede pelo servidor: toda venda conta, tenha saido pelo Tatu ou pelo Axiom. O que fica guardado aqui so conhece as ordens do Tatu e some quando a extensao e reinstalada. Nunca segura a janelinha: mostra o ultimo que sabe e atualiza por tras.
-const oDia = { k: '', r: null, em: 0, indo: null };
+const oDia = { k: '', r: null, lido: 0, em: 0, indo: null };
 async function leDia(cfg, donos) {
-  if (!donos.length) return null; const desde = new Date().setHours(0, 0, 0, 0); const k = `${desde}|${donos.join()}`; if (oDia.k !== k) Object.assign(oDia, { k, r: null, em: 0, indo: null });
-  if (!oDia.indo && Date.now() - oDia.em > 3000) { const p = servidor(cfg, 'dia', { donos: donos.slice(0, 20), desde }).then((r) => { if (oDia.k !== k) return; if (r.lendo) oDia.em = 0; else Object.assign(oDia, { r, em: Date.now() }); }, () => { if (oDia.k === k) oDia.em = Date.now(); }).finally(() => { if (oDia.indo === p) oDia.indo = null; }); oDia.indo = p; }
-  if (!oDia.r) await Promise.race([oDia.indo, dorme(350)]); return oDia.r;
+  if (!donos.length) return null; const desde = new Date().setHours(0, 0, 0, 0); const k = `${desde}|${donos.join()}`; if (oDia.k !== k) Object.assign(oDia, { k, r: null, lido: 0, em: 0, indo: null });
+  if (!oDia.indo && Date.now() - oDia.em > 3000) { const p = servidor(cfg, 'dia', { donos: donos.slice(0, 20), desde }).then((r) => { if (oDia.k !== k) return; if (r.lendo) oDia.em = 0; else Object.assign(oDia, { r, lido: Date.now(), em: Date.now() }); }, () => { if (oDia.k === k) oDia.em = Date.now(); }).finally(() => { if (oDia.indo === p) oDia.indo = null; }); oDia.indo = p; }
+  const vale = () => oDia.r && Date.now() - oDia.lido < 20000; /* numero de antes nao aparece como se fosse de agora: em 29/12/2026 mostrou +0,71 com o dia em -2,37 */ if (!vale()) await Promise.race([oDia.indo, dorme(350)]); return vale() ? oDia.r : null;
 }
 // Quanto passou pelos botoes do Axiom sem a taxa de 1% dele, por mes. Fica so neste navegador.
 async function poupa(p, r) { if (!p.ax) return; const E = await le('economia', {}); const m = hoje().slice(0, 7); const x = E[m] || { vol: 0, n: 0 }; E[m] = { vol: x.vol + (p.lado === 'compra' ? p.sol : Math.abs(r.lamports) / 1e9), n: x.n + 1 }; await grava({ economia: Object.fromEntries(Object.entries(E).sort().slice(-12)) }); }

@@ -12,7 +12,7 @@ const destranca = (s) => manda({ tipo: 'cofre_abre', senha: s });
 // O que esta acontecendo, na ordem do que impede primeiro.
 function corpo() {
   const a = D.ax || {}; const M = a.carteiras || []; const meus = D.carteiras.map((x) => x.endereco); const F = M.filter((e) => !meus.includes(e)); const uma = meus.length < 2;
-  if (D.corte) return [um(), p(/devices/.test(D.corte) ? 'Your invite is already on 3 devices. Ask whoever invited you to free one up.' : 'Your invite is not active. Talk to whoever invited you.'), p('Axiom\'s buttons still work, with its own fee.', 'm')];
+  if (D.corte) return [um(), p(/devices/.test(D.corte) ? 'This copy is already on 3 devices. Download another one at tatu.run.' : /full/.test(D.corte) ? 'Tatu is full right now. It comes back by itself when a spot opens.' : /paused/.test(D.corte) ? 'Tatu is paused right now. It comes back by itself.' : /network/.test(D.corte) ? 'Too many copies were turned on from this network today. Try again tomorrow.' : 'This copy was turned off. Download a new one at tatu.run.'), p('Axiom\'s buttons still work, with its own fee.', 'm')];
   if (!D.tem) return [um('Not set up yet'), p('It takes two screens: the wallet you use on Axiom, and done.'), bt('Start', () => pagina('comeco.html'), 'vd')];
   if (D.fora) return [um(), p('Our server did not answer, so the buttons went back to Axiom. As soon as it answers, the 0% fee comes back on its own.')];
   if (!D.nativo) return [topo('Not on Axiom\'s buttons', false), p('You chose to use our own panel. To use Axiom\'s Buy and Sell, turn it on here.'), bt('Use Axiom\'s buttons', async () => { await manda({ tipo: 'ajusta', campos: { painel_encaixe: 'nativo' } }); le(); })];
@@ -31,7 +31,7 @@ let passo = ''; let erroNova = ''; const naAba = () => pagina('opcoes.html#atual
 async function atualizaAqui() { if (passo) return; const nova = D.nova; if (!(await pedeDeVolta().catch(() => false))) { naAba(); return; } passo = `Updating to ${nova}…`; erroNova = ''; pinta(); const r = await manda({ tipo: 'atualiza_ja' }); if (!r.erro) return; passo = ''; if (r.semPasta) { naAba(); return; } erroNova = r.erro; pinta(); }
 const faixa = () => (D.nova || passo ? [el('button', { class: 'nova', type: 'button', txt: passo || `Version ${D.nova} is out. Update`, onclick: atualizaAqui, ...(passo && { disabled: '' }) }), ...(erroNova ? [el('p', { class: 'mau', role: 'alert', txt: erroNova })] : [])] : []);
 function pinta() {
-  const pe = [el('button', { class: 'bt', type: 'button', onclick: () => { if (janela !== null) chrome.sidePanel?.open({ windowId: janela }).then(() => window.close(), () => chrome.runtime.openOptionsPage()); else chrome.runtime.openOptionsPage(); } }, [icone('ajuste'), 'Settings'])]; if (D.convites) pe.push(el('button', { class: 'bt', type: 'button', onclick: () => { chrome.tabs.create({ url: D.convites }); window.close(); } }, [icone('gente'), 'Invites']));
+  const pe = [el('button', { class: 'bt', type: 'button', onclick: () => { if (janela !== null) chrome.sidePanel?.open({ windowId: janela }).then(() => window.close(), () => chrome.runtime.openOptionsPage()); else chrome.runtime.openOptionsPage(); } }, [icone('ajuste'), 'Settings'])]; if (D.convites) pe.push(el('button', { class: 'bt', type: 'button', onclick: () => { chrome.tabs.create({ url: D.convites }); window.close(); } }, [icone('gente'), 'Users']));
   casa.replaceChildren(...faixa(), ...corpo(), el('div', { class: 'pe' }, pe));
 }
 // Le de novo enquanto esta aberta, sem apagar a senha que a pessoa esta digitando.
