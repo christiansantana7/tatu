@@ -12,7 +12,7 @@ const CAMPOS = {
   tldr: texto('One or two sentences: what the coin is about.'),
   lore: texto('The story behind the coin, in one to three short paragraphs.'),
   origin: texto('Where the story came from (tweet, news, meme, person, event), with the date when known.'),
-  isDerivative: { type: 'boolean', description: 'true if the coin copies or derives from another coin or from a story that already became a coin.' },
+  isDerivative: { type: 'boolean', description: 'true only if an older coin already had this story and this coin came after it. false when this coin is itself the oldest one in the data; later copies of it do not count.' },
   derivativeOf: texto('The original coin or story (name and chain). Empty text if not derived.'),
   keyFigures: lista(objeto({ name: texto('Name of the person, profile or character.'), role: texto('Role in the story in a few words, for example: "inspired the story", "official X profile of the coin", "created the coin", "influencer who started the hype".'), xHandle: texto('X handle without the @. Only one that appeared in the data or in searches; empty text if unknown.') }), 'Who matters to the story, most important first. At most 6.'),
   redFlags: lista({ type: 'string' }),
@@ -84,7 +84,7 @@ export async function completa({ cliente, contexto, modelo, esforco, buscas, tet
   const curto = acaba - Date.now() < 100_000; if (curto) buscas = Math.min(buscas, 2);
   const pedido = {
     model: modelo, max_tokens: 16000, output_config: { effort: esforco }, system: COMPLETO, cache_control: { type: 'ephemeral' }, // cada volta reenvia a conversa: o cache corta quase todo esse custo
-    tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: buscas }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 1 }, ...RESEARCH_TOOLS, FERRAMENTA],
+    tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: buscas, allowed_callers: ['direct'] }, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 1, allowed_callers: ['direct'] }, ...RESEARCH_TOOLS, FERRAMENTA],
     ...(modelo !== 'claude-haiku-5-5' && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }), // se o modelo recusar, outro tenta; o Haiku nao tem isso
   };
   const messages = [{ role: 'user', content: `${pergunta(contexto)}\n\nYou have ${curto ? 'less than one minute' : 'about 90 seconds'} in total. Make few, well-chosen searches in parallel, then deliver the report.` }]; const achados = []; const estado = createToolState(); let usd = 0; let feitas = 0; let avisei = false; let fechando = 0;
@@ -92,7 +92,8 @@ export async function completa({ cliente, contexto, modelo, esforco, buscas, tet
     passo(volta ? 'going on with the research…' : 'searching the web…');
     const { r, usd: c } = await espera(cliente.beta.messages.stream({ ...pedido, messages }), acaba, gastou); usd += c;
     for (const b of r.content) {
-      if (b.type === 'server_tool_use' && b.name === 'web_search') { feitas += 1; if (b.input?.query) passo(`searched “${String(b.input.query).slice(0, 80)}”`); }
+      if (b.type === 'server_tool_use' && b.name === 'web_search') { if (b.input?.query) passo(`searched “${String(b.input.query).slice(0, 80)}”`); }
+      if (b.type === 'web_search_tool_result') { feitas += 1; const erro = b.content?.error_code; if (erro) { console.error('busca na web:', erro); passo(`the web search failed (${erro})`); } }
       if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const x of b.content) if (x.type === 'web_search_result' && ehLink(x.url)) achados.push({ title: x.title || x.url, url: x.url });
     }
     if (r.stop_reason === 'refusal') throw new FalhaIa('recusou'); if (!['tool_use', 'pause_turn', 'end_turn'].includes(r.stop_reason)) throw new FalhaIa('falhou'); // cortado no meio: nao roda nada dali
@@ -101,8 +102,10 @@ export async function completa({ cliente, contexto, modelo, esforco, buscas, tet
     if (fechando || usd > teto * 1.5) throw new FalhaIa('falhou'); // ja pedi para fechar, ou passou muito do teto
     messages.push({ role: 'assistant', content: r.content }); if (r.stop_reason === 'pause_turn') continue; // busca longa: reenviar continua de onde parou
     const chamadas = r.content.filter((b) => b.type === 'tool_use'); const content = await Promise.all(chamadas.map((x) => runResearchTool(x, estado, contexto, passo)));
-    if (!chamadas.length || volta >= VOLTAS - 2 || usd >= teto || acaba - Date.now() < FECHA) { fechando += 1; content.push({ type: 'text', text: `Finish now: call ${ENTREGA} with what you already found.` }); }
-    else if (feitas >= buscas && !avisei) { avisei = true; content.push({ type: 'text', text: 'You have used all the web searches. Do not search the web again.' }); }
+    // Busca pedida junto com outra ferramenta so roda na volta seguinte, e ai a mensagem so pode levar resultados: o aviso vai dentro do ultimo deles.
+    const avisa = (t) => { const u = content.at(-1); if (u?.type === 'tool_result') u.content = `${u.content}\n\n${t}`; else content.push({ type: 'text', text: t }); };
+    if (!chamadas.length || volta >= VOLTAS - 2 || usd >= teto || acaba - Date.now() < FECHA) { fechando += 1; avisa(`Finish now: call ${ENTREGA} with what you already found.`); }
+    else if (feitas >= buscas && !avisei) { avisei = true; avisa('You have used all the web searches. Do not search the web again.'); }
     messages.push({ role: 'user', content });
   }
   throw new FalhaIa('falhou');

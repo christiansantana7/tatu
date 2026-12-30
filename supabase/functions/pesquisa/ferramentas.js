@@ -1,6 +1,6 @@
 import { searchPairs, normalizePair } from '../../../src/lore/dexscreener.js';
 import { getProfile, getTweet, parseTwitterUrl } from '../../../src/lore/twitter.js';
-import { truncate } from '../../../src/lore/http.js';
+import { takeFailure, truncate } from '../../../src/lore/http.js';
 
 // Client-side tools the full research can call, plus the checks that keep their output honest.
 
@@ -165,6 +165,8 @@ export async function runResearchTool(call, state, context, onStep) {
     const count = Array.isArray(call.input?.items) ? Math.min(call.input.items.length, MAX_X_ITEMS_PER_CALL) : 0;
     onStep(`checking ${count} ${count === 1 ? 'account or post' : 'accounts and posts'} on X…`);
     outcome = await runXLookup(state, call.input);
+    const why = takeFailure('api.fxtwitter.com');
+    if (why) onStep(`some X accounts or posts did not load (${why})`);
   } else if (call.name === TOKEN_SEARCH_TOOL_NAME) {
     onStep(`looking for similar coins: "${String(call.input?.query || '').slice(0, 40)}"…`);
     outcome = await runTokenSearch(state, call.input, context);

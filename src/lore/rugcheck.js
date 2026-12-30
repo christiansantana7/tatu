@@ -69,7 +69,7 @@ export async function getHolderSummary(mint) {
   const poolPct = round(holders.filter((h) => h.kind === 'pool').reduce((sum, h) => sum + h.pct, 0));
   const groups = (data.insiderNetworks || [])
     .map((g) => ({ size: Number(g.activeAccounts ?? g.size) || 0, pct: round((Number(g.currentHolding) / supply) * 100) }))
-    .filter((g) => g.size > 1 && g.pct >= 0.1)
+    .filter((g) => g.size > 1 && g.pct >= 0.1 && g.pct <= 100) // acima de 100% e conta velha da Rugcheck
     .sort((a, b) => b.pct - a.pct)
     .slice(0, SHOWN_GROUPS);
   const creatorPct = round((Number(data.creatorBalance) / supply) * 100) || 0;

@@ -3,6 +3,8 @@ import { fetchJson, truncate } from './http.js';
 const TWITTER_HOST = /^(?:www\.|mobile\.)?(?:x|twitter)\.com$/i;
 const RESERVED_PATHS = new Set(['home', 'search', 'i', 'intent', 'share', 'explore', 'hashtag', 'settings', 'messages']);
 const FXTWITTER = 'https://api.fxtwitter.com';
+// This service asks automated clients to identify themselves.
+const OPTIONS = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; coin-research/1.0)' } };
 
 export function parseTwitterUrl(raw) {
   let url;
@@ -28,7 +30,7 @@ export function parseTwitterUrl(raw) {
 }
 
 export async function getTweet(id) {
-  const data = await fetchJson(`${FXTWITTER}/i/status/${id}`);
+  const data = await fetchJson(`${FXTWITTER}/i/status/${id}`, OPTIONS);
   const tweet = data?.tweet;
   if (!tweet) return null;
   return {
@@ -50,7 +52,7 @@ export async function getTweet(id) {
 }
 
 export async function getProfile(handle) {
-  const data = await fetchJson(`${FXTWITTER}/${handle}`);
+  const data = await fetchJson(`${FXTWITTER}/${handle}`, OPTIONS);
   const user = data?.user;
   if (!user) return null;
   return {
