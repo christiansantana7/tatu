@@ -2,7 +2,7 @@
 
 A Chrome extension. You press Axiom's own Buy and Sell, and the order goes out by another route, without its 1% fee.
 
-**Get it at [tatu.run](https://tatu.run).** 0.05% of each order pays for the infrastructure that gets it in fast.
+**Get it at [tatu.run](https://tatu.run).** If Tatu takes a fee, the site says how much and the extension shows it before you pay.
 
 Tatu is Portuguese for armadillo: it goes under the toll.
 
