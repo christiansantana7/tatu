@@ -80,7 +80,7 @@ export const GRUPOS = [
     esc('nativo_gorjeta', 'Network cost of each order', 'tamanho', [['tamanho', 'Sized to the order'], ['preset', 'Always the preset']], 'Sized to the order: pays up to 0.35% of it, which is what landing one block earlier is worth, never above the preset.'),
     esc('nativo_turbo', 'P3 is Turbo', 'briga', [['briga', 'Full tip in a fight'], ['sempre', 'Full tip always'], ['nao', 'Off']], 'With Axiom on P3, the order pays the whole priority and bribe you set there when other people are trading the same coin right now. With nobody around, it goes out cheap.'),
     sim('nativo_pnl', 'Net PnL in your pocket', true, 'With the coin fee and the network cost of the exit already taken out.'), sim('nativo_pct', 'Buy in % of balance', true, 'In Instant Trade, the small arrow next to SOL gets a % option.'),
-    sim('nativo_acende', 'Light up Sell when a top holder leaves', true, 'It only lights up. You are the one who sells.'), sim('nativo_cartoes', 'OG, fee and risk in Token Info', true), sim('nativo_og', 'OG label next to the name', true),
+    sim('nativo_acende', 'Light up Sell when a top holder leaves', true, 'It only lights up. You are the one who sells.'), sim('nativo_cartoes', 'OG, fee and risk in Token Info', true), sim('nativo_og', 'OG and Principal labels next to the name', true),
   ] },
   { id: 'avisos', nome: 'Alerts and sounds', comum: true, campos: [
     esc('recibo_onde', 'Response to each order', 'painel', [['painel', 'Inside the panel'], ['cima', 'Top of the page'], ['baixo', 'Bottom of the page'], ['nada', 'Only on errors']]), n('recibo_s', 'Keep the response for', 4, 1, 60, 's'), n('erro_s', 'Keep the error for', 9, 2, 120, 's'),
@@ -100,7 +100,7 @@ export const GRUPOS = [
   { id: 'lista', nome: 'Coin list', nota: 'The card that opens when you hover over a coin on the site\'s list.', comum: true, campos: [
     sim('lista_ligada', 'Open on hover', true), esc('lista_tecla', 'Open when', 'nada', [['nada', 'Hovering'], ['Alt', 'Holding Alt'], ['Shift', 'Holding Shift']]), n('lista_espera_ms', 'Wait for the mouse to rest for', 250, 0, 3000, 'ms', '', { passo: 50 }),
     ordem('lista_fatos', 'What it shows', ['og', 'taxa', 'dev', 'maiores'], FATOS), sim('lista_risco', 'What is left if they sell first', true), sim('lista_compra', 'Buy buttons', true), esc('lista_lado', 'Opens to the', 'auto', LADO),
-    sim('lista_og_antes', 'Work out the OG before I hover', true, 'For the coins in view that are already moving.'), esc('lista_marca', 'OG mark', 'barra', [['nada', 'None'], ['barra', 'Colored bar'], ['texto', 'Bar and points']], 'Green is the OG, red is not, yellow is unsure.'),
+    sim('lista_og_antes', 'Work out the OG before I hover', true, 'For the coins in view that are already moving.'), esc('lista_marca', 'OG mark', 'barra', [['nada', 'None'], ['barra', 'Colored bar'], ['texto', 'Bar and points']], 'Green is the OG or the Principal, red is neither, yellow is unsure.'),
   ] },
   { id: 'fora', nome: 'Other tabs and X', nota: 'The panel follows your open position on pages that are not about one coin, and the coins show up below X posts.', comum: true, campos: [
     sim('segue_ligada', 'Take the position to the other tabs', true), esc('segue_forma', 'Shows up as', 'faixa', [['faixa', 'Strip with the buttons'], ['mini', 'Result only'], ['inteiro', 'Full panel']]), sim('segue_compra', 'Buy buttons too', true),
