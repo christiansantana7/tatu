@@ -3,7 +3,7 @@
 import { CAMPOS, GRUPOS, PARTES } from '../core/config.js'; import { CSS_CAMPOS, criaCampo } from './campos.js'; import { CSS } from './estilo.js'; import { dolar, fato } from './fatos.js'; import { criaEditor } from './editor.js'; import { criaFicha } from './ficha.js'; import { contraste, curto, el, estilo, fazBotoes, fraseGrande, icone, num, sinal, tempo } from './pecas.js';
 const RAIO = { pilula: '99px', redondo: '9px', reto: '2px' }; const poe = (n, t) => { if (n && n.textContent !== t) n.textContent = t; }; const cst = (v) => num(v, v < 0.0001 ? 6 : 4); const cor = (x) => (x > 0 ? 'bom' : x < 0 ? 'mau' : 'nada');
 const cols = (n, max) => `grid-template-columns:repeat(${n <= max ? n : Math.ceil(n / Math.ceil(n / max))},minmax(0,1fr))`;
-// h: compra(sol) vende(parte, endereco) perfil(nome) opcoes(campo) sim() nao() ajusta(id, valor) treino() forma(v) gaveta(v) pesquisa(abre, completa) leva(evento, topo) dispensa() mexeu()
+// h: compra(sol) vende(parte, endereco) perfil(nome) opcoes(campo) sim() nao() ajusta(id, valor) treino() forma(v) gaveta(v) pesquisa(abre, completa, novo) leva(evento, topo) dispensa() mexeu()
 // alto: outra raiz, sempre por cima da pagina, para o que flutua por natureza (menus e avisos). Sem ela, tudo fica na mesma.
 export function criaTela(raiz, h, { cartao = false, alto = null } = {}) {
   estilo(raiz, CSS, CSS_CAMPOS); if (alto) estilo(alto, CSS, CSS_CAMPOS); const foco = () => raiz.activeElement || alto?.activeElement || null; const S = Object.fromEntries(Object.entries({ topo: 'nt', fixo: 'fixo', corpo: 'corpo', leitura: 'le', risco: 'ri', compra: 'cp', venda: 'vd', rodape: 'ro', gav: 'gav', faixa: 'fx' }).map(([k, c]) => [k, el('div', { class: c })]));

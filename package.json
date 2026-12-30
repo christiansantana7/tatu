@@ -4,10 +4,14 @@
   "type": "module",
   "scripts": {
     "build": "node constroi.mjs",
-    "test": "node testes/cofre-dentro.mjs && node testes/confere-servidor.mjs && node testes/og.mjs"
+    "test": "node testes/cofre-dentro.mjs && node testes/confere-servidor.mjs && node testes/og.mjs && node testes/ia.mjs",
+    "ia": "node --env-file-if-exists=.env servidor/servidor.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }
