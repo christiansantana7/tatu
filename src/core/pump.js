@@ -45,7 +45,9 @@ async function contas2(lado, { mint, prog, dono, recompra, criador, mayhem, par 
   return [[await pda(['global'], PUMP), 0], [mint, 0], [par, 0], [prog, 0], [parProg, 0], [ATA, 0], [taxa, 1], [await doPar(taxa), 1], [recompra, 1], [await doPar(recompra), 1], [curva, 1], [await ata(curva, mint, prog), 1], [await doPar(curva), 1], [dono, 1, 1], [await ata(dono, mint, prog), 1], [await doPar(dono), 1], [cofre, 1], [await doPar(cofre), 1], [await pda(['sharing-config', de58(mint)], PROG_TAXAS), 0],
     ...(lado === 'compra' ? [[await pda(['global_volume_accumulator'], PUMP), 0]] : []), [volume, 1], [await doPar(volume), 1], [TAXAS, 0], [PROG_TAXAS, 0], [SISTEMA, 0], [await pda(['__event_authority'], PUMP), 0], [PUMP, 0]];
 }
-const naPump = async (lado, x, a, b) => ({ programa: PUMP, contas: x.cashback ? await contas2(lado, x) : await contas(x.mint, x.prog, x.dono, x.recompra, x.par, x.parProg), dados: Uint8Array.from([...hex((x.cashback ? DISC2 : DISC)[lado]), ...u64(a), ...u64(b)]) }); export const naCurvaPar = naPump;
+// O que nao e da pessoa nem da moeda: a pump confere cada uma destas contas, entao podem ir por tabela.
+async function daPump({ prog, recompra, par = WSOL, parProg = TOKEN }) { const doPar = (x) => ata(x, par, parProg); const R = [...RECEBE, ...RECEBE_MAYHEM]; return [prog, par, parProg, TAXAS, PROG_TAXAS, recompra, await doPar(recompra), ...R, ...(await Promise.all(R.map(doPar))), await pda(['global'], PUMP), await pda(['global_volume_accumulator'], PUMP), await pda(['__event_authority'], PUMP)]; }
+const naPump = async (lado, x, a, b) => ({ programa: PUMP, ...(x.par && x.par !== WSOL && { soltas: await daPump(x) }), contas: x.cashback ? await contas2(lado, x) : await contas(x.mint, x.prog, x.dono, x.recompra, x.par, x.parProg), dados: Uint8Array.from([...hex((x.cashback ? DISC2 : DISC)[lado]), ...u64(a), ...u64(b)]) }); export const naCurvaPar = naPump;
 export async function compra({ lamports, minimo, ...x }) {
   const { mint, prog, dono } = x;
   const conta = await ata(dono, mint, prog);

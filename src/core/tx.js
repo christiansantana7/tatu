@@ -15,10 +15,13 @@ export const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).
 const curto = (v) => { const o = []; for (;;) { const x = v & 127; v >>= 7; if (!v) { o.push(x); return o; } o.push(x | 128); } };
 // instrucao: { programa, contas: [[endereco, escreve, assina]], dados }
 // tabelas: [{ endereco, lista }]. Conta que esta numa tabela da rede vai como numero de 1 byte, e a ordem fica menor.
+// Quem diz o que ha em cada tabela e o servidor, e na rede pode haver outra conta naquele numero. Por isso uma conta so vai por tabela se TODA instrucao que a usa deixar, em `soltas`: true (instrucao que ja veio do servidor) ou a lista das que o proprio programa confere. O resto, como conta da pessoa e destino de dinheiro, vai escrito por extenso.
+// `presas` vence `soltas`: numa instrucao do servidor, as contas da pessoa que foram conferidas.
+const podeSoltar = (i, e) => !i.presas?.includes(e) && (i.soltas === true || !!i.soltas?.includes(e));
 export function mensagem(pagador, instrucoes, blockhash, tabelas = []) {
   const m = new Map([[pagador, [true, true]]]);
   for (const i of instrucoes) { for (const [e, w, s] of i.contas) { const a = m.get(e) || [false, false]; m.set(e, [a[0] || !!w, a[1] || !!s]); } if (!m.has(i.programa)) m.set(i.programa, [false, false]); }
-  const progs = new Set(instrucoes.map((i) => i.programa)); const T = tabelas.map((t) => ({ endereco: t.endereco, w: [], r: [] })); for (const [e, [w, s]] of [...m]) { if (s || progs.has(e)) continue; const j = tabelas.findIndex((t) => t.lista.includes(e)); if (j >= 0) { T[j][w ? 'w' : 'r'].push([e, tabelas[j].lista.indexOf(e)]); m.delete(e); } } const U = T.filter((t) => t.w.length + t.r.length);
+  const fixas = new Set(instrucoes.flatMap((i) => [i.programa, ...i.contas.map(([e]) => e).filter((e) => !podeSoltar(i, e))])); const T = tabelas.map((t) => ({ endereco: t.endereco, w: [], r: [] })); for (const [e, [w, s]] of [...m]) { if (s || fixas.has(e)) continue; const j = tabelas.findIndex((t) => t.lista.includes(e)); if (j >= 0) { T[j][w ? 'w' : 'r'].push([e, tabelas[j].lista.indexOf(e)]); m.delete(e); } } const U = T.filter((t) => t.w.length + t.r.length);
   const ordem = ([, [w, s]]) => (s ? 0 : 2) + (w ? 0 : 1); const k = [...m].map((x, i) => [x, i]).sort((a, b) => ordem(a[0]) - ordem(b[0]) || a[1] - b[1]).map(([x]) => x);
   const idx = new Map([...k.map(([e]) => e), ...U.flatMap((t) => t.w.map(([e]) => e)), ...U.flatMap((t) => t.r.map(([e]) => e))].map((e, i) => [e, i])); const as = k.filter(([, f]) => f[1]).length;
   return Uint8Array.from([128, as, k.filter(([, f]) => f[1] && !f[0]).length, k.filter(([, f]) => !f[1] && !f[0]).length, ...curto(k.length), ...k.flatMap(([e]) => [...de58(e)]), ...de58(blockhash), ...curto(instrucoes.length),

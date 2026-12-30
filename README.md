@@ -28,6 +28,7 @@ What this does not protect you from: trading does not ask for a password, so any
 - `src/core`: markets, order building and the vault.
 - `src/ext`: the extension.
 - `testes/cofre-dentro.mjs`: tests the vault from the inside. Run it with `node testes/cofre-dentro.mjs`, nothing to install.
+- `testes/confere-servidor.mjs`: hands the extension bad orders, as a hacked server would, and checks that none gets signed.
 
 The names in the code and its comments are in Portuguese.
 

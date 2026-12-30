@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node constroi.mjs",
-    "test": "node testes/cofre-dentro.mjs"
+    "test": "node testes/cofre-dentro.mjs && node testes/confere-servidor.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
