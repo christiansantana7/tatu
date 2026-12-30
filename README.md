@@ -16,6 +16,7 @@ Install it, open any coin on Axiom and look at Token Info:
 - **OG**: the oldest copy that migrated, paid Dexscreener and still has about $5K in the pool. **Main** is the one with the highest market cap.
 - **The percentage**: the chance that people pick this coin over its copies in the next 3 hours.
 
+- **Proxima**: wallets run through Proxima, a tool that launches and trades with many wallets at once. It takes a cut of every trade in a separate payment, to an address only that wallet uses, so the proof is on chain. Tatu counts a wallet only when that payment closes to the last lamport. Some of those wallets may be traders, not the launcher. When nothing shows up, nothing was proven, which is not the same as clean.
 - **Hidden hand**: many wallets, one hand. It only shows up when the chain proves it: a wallet sold, and the money went straight into an account that belonged to the next one, which bought the coin with it. Every bubble on the map opens its transaction. When nothing shows up, nothing was proven, which is not the same as clean.
 
 The key is only needed to skip Axiom's 1%.
