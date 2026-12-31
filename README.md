@@ -1,12 +1,12 @@
 # Tatu
 
-A Chrome extension. You press Axiom's own Buy and Sell, and the order goes out by another route, without its 1% fee.
+A Chrome extension. You press the Buy and Sell of Axiom or GMGN, and the order goes out by another route, without their 1% fee.
 
 **Get it at [tatu.run](https://tatu.run).** If Tatu takes a fee, the site says how much and the extension shows it before you pay.
 
 Tatu is Portuguese for armadillo: it goes under the toll.
 
-Axiom does not authorize programs that change its site and can suspend accounts. Use it at your own risk. Tatu is not affiliated with Axiom.
+Axiom and GMGN do not authorize programs that change their sites and can suspend accounts. Use it at your own risk. Tatu is not affiliated with either.
 
 ## What works without a key
 
@@ -21,7 +21,11 @@ Install it, open any coin on Axiom and look at Token Info:
 - **Proxima**: wallets run through Proxima, a tool that launches and trades with many wallets at once. It takes a cut of every trade in a separate payment, to an address only that wallet uses, so the proof is on chain. Tatu counts a wallet only when that payment closes to the last lamport. Some of those wallets may be traders, not the launcher. When nothing shows up, nothing was proven, which is not the same as clean.
 - **Hidden hand**: many wallets, one hand. It only shows up when the chain proves it: a wallet sold, and the money went straight into an account that belonged to the next one, which bought the coin with it. Every bubble on the map opens its transaction. When nothing shows up, nothing was proven, which is not the same as clean.
 
-The key is only needed to skip Axiom's 1%.
+The key is only needed to skip the 1%.
+
+## On GMGN
+
+Click the icon and choose "Use it on GMGN too": Chrome asks for that one site. The green label shows up on Instant Trade and on the trade panel, for Solana coins. Limit orders, strategies, paying with USDC and other chains stay with GMGN, and the label says so. The orders come from the wallets you select there, so each one needs its key here. GMGN lets you download a key only once: keep the file.
 
 ## The key is yours, and only yours
 

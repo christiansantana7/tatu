@@ -1,6 +1,7 @@
 // A janelinha do icone: como voce esta agora e, se o Axiom estiver cobrando 1%, por que e como resolver ali mesmo.
-import { casaTxt, semZero } from '../core/config.js'; import { el, icone, num, poeFonte } from './pecas.js'; import { pedeDeVolta } from './atualiza.js';
+import { casaTxt, semZero } from '../core/config.js'; import { el as faz, icone, num, poeFonte } from './pecas.js'; import { pedeDeVolta } from './atualiza.js';
 const nossa = (x) => (D?.casa && typeof x === 'string' ? semZero(x) : x); // quem paga a taxa do grupo nao le 0%
+const aqui = (x) => (D?.ax?.nome === 'GMGN' && typeof x === 'string' ? x.replaceAll('Axiom', 'GMGN') : x); const el = (t, a, f) => faz(t, a?.txt ? { ...a, txt: aqui(a.txt) } : a, f); // os textos falam do terminal da aba que a pessoa esta usando
 poeFonte(); const casa = document.getElementById('casa'); const manda = (m) => chrome.runtime.sendMessage(m).then((r) => (r?.barrada ? { erro: r.barrada } : r || { erro: 'No answer' }), () => ({ erro: 'Close and open again' })); const curto = (e) => `${e.slice(0, 4)}…${e.slice(-4)}`; let janela = null; chrome.windows.getCurrent().then((w) => { janela = w.id; }).catch(() => {});
 let D = null; let erro = ''; let senha = ''; let indo = false; let k0 = ''; const pagina = (p) => { chrome.tabs.create({ url: chrome.runtime.getURL(p) }); window.close(); }; const bt = (txt, onclick, k = '', off = false) => el('button', { class: `bt ${k}`, type: 'button', txt: nossa(txt), onclick, ...(off && { disabled: '' }) });
 const cor = (e) => { let h = 0; for (const c of e) h = (h * 31 + c.charCodeAt(0)) % 360; return `conic-gradient(from 200deg,hsl(${h} 70% 62%),hsl(${(h + 130) % 360} 72% 60%),hsl(${h} 70% 62%))`; }; const bola = (e) => { const b = el('span', { class: 'bola', 'aria-hidden': 'true' }); b.style.background = cor(e); return b; };
@@ -31,9 +32,11 @@ function corpo() {
 let passo = ''; let erroNova = ''; const naAba = () => pagina('opcoes.html#atualizar');
 async function atualizaAqui() { if (passo) return; const nova = D.nova; if (!(await pedeDeVolta().catch(() => false))) { naAba(); return; } passo = `Updating to ${nova}…`; erroNova = ''; pinta(); const r = await manda({ tipo: 'atualiza_ja' }); if (!r.erro) return; passo = ''; if (r.semPasta) { naAba(); return; } erroNova = r.erro; pinta(); }
 const faixa = () => (D.nova || passo ? [el('button', { class: 'nova', type: 'button', txt: passo || `Version ${D.nova} is out. Update`, onclick: atualizaAqui, ...(passo && { disabled: '' }) }), ...(erroNova ? [el('p', { class: 'mau', role: 'alert', txt: erroNova })] : [])] : []);
+// Entrar na GMGN e uma permissao do Chrome. Ela costuma fechar a janelinha: quem termina o servico e a parte de tras.
+const naGmgn = () => (D.gmgn || !D.tem ? [] : [bt('Use it on GMGN too', () => chrome.permissions.request({ origins: ['https://*.gmgn.ai/*'] }).then(() => le(true), () => {})), p('GMGN does not allow extensions like this one and can suspend accounts.', 'm ce')]); // termos dela, itens 14.9 e 24.3, lidos em 31/12/2026
 function pinta() {
   const pe = [el('button', { class: 'bt', type: 'button', onclick: () => { if (janela !== null) chrome.sidePanel?.open({ windowId: janela }).then(() => window.close(), () => chrome.runtime.openOptionsPage()); else chrome.runtime.openOptionsPage(); } }, [icone('ajuste'), 'Settings'])]; if (D.convites) pe.push(el('button', { class: 'bt', type: 'button', onclick: () => { chrome.tabs.create({ url: D.convites }); window.close(); } }, [icone('gente'), 'Users']));
-  casa.replaceChildren(...faixa(), ...corpo(), el('div', { class: 'pe' }, pe));
+  casa.replaceChildren(...faixa(), ...corpo(), ...naGmgn(), el('div', { class: 'pe' }, pe));
 }
 // Le de novo enquanto esta aberta, sem apagar a senha que a pessoa esta digitando.
 async function le(ja) { const r = await manda({ tipo: 'icone' }); if (r.erro) { if (!D) casa.replaceChildren(p(r.erro)); return; } const k = JSON.stringify(r); D = r; if (!ja && (k === k0 || indo || (document.activeElement?.tagName === 'INPUT' && senha))) return; k0 = k; pinta(); }
