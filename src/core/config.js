@@ -2,6 +2,7 @@
 // tipo: numero | lista | ordem | escolha | sim | texto | tecla | cor. Nada do que a pessoa ve nem do que a ordem faz fica fora desta lista.
 // guarda: protege o dinheiro, entao so muda na pagina da extensao. O painel roda dentro do site e nao consegue mudar.
 // comum: o grupo vale para todos os perfis, ate a pessoa separar.
+import { taxaAceita } from './provado.js';
 const n = (id, nome, padrao, min, max, un, ajuda, mais) => ({ id, nome, tipo: 'numero', padrao, min, max, un, ajuda, ...mais });
 const sim = (id, nome, padrao, ajuda, mais) => ({ id, nome, tipo: 'sim', padrao, ajuda, ...mais });
 const lista = (id, nome, padrao, min, max, un, ajuda, mais) => ({ id, nome, tipo: 'lista', padrao, min, max, un, ajuda, ...mais });
@@ -178,7 +179,7 @@ export function custoEnvio(cfg) {
   return gorjeta + cfg.prioridade_sol + 0.000005;
 }
 // Taxa do grupo: um pedaco de cada ordem de quem entrou por convite vai para quem mantem o servidor. O convite e a tela de ligar dizem quanto e o que ela paga, antes da primeira ordem. A carteira e o tamanho vem do servidor, mas o teto fica aqui dentro: nem um servidor invadido cobra mais que 0,25%.
-export const CASA_MAX = 25; export const casaBoa = (x) => (x && Number.isInteger(x.bps) && x.bps > 0 && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.carteira || '') ? { carteira: x.carteira, bps: Math.min(CASA_MAX, x.bps) } : null);
+export const casaBoa = (x) => (x && Number.isInteger(x.bps) && x.bps > 0 && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.carteira || '') ? { carteira: x.carteira, bps: Number(taxaAceita(BigInt(x.bps))) } : null);
 export const taxaCasa = (cfg, sol) => (cfg.casa ? (sol * cfg.casa.bps) / 10000 : 0); export const casaTxt = (bps) => `${((bps || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
 // Quem paga essa taxa nao le "0% fee" em lugar nenhum: ali entra so o nome.
 export const semZero = (s) => String(s).replace(/\b[Tt]he 0% fee/g, 'Tatu').replace(/(?<![\d.,])0%(?: fee)?/g, 'Tatu');

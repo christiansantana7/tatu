@@ -1,6 +1,7 @@
 // Duas coisas diferentes:
 // 1. A chave de OPERAR (soAssina): o Chrome guarda e ela so assina. Pedir para exportar da erro, ate para o nosso codigo. Nunca pede senha.
 // 2. A COPIA da chave, a que a pessoa pode ver: cifrada neste arquivo, com a senha dela ou, se ela nao quis senha, com uma que a extensao sorteia. Nenhuma das duas vai para o servidor.
+import { paraAssinar } from './provado.js';
 import { de58, para58 } from './tx.js';
 const S = crypto.subtle; const VOLTAS = 600000; const P8 = Uint8Array.from([0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 4, 0x22, 4, 0x20]);
 export const paraB64 = (b) => btoa(String.fromCharCode(...b)); export const deB64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -18,7 +19,10 @@ export async function tranca(semente, senha) { if (typeof senha !== 'string' || 
 export async function abre(cofre, senha) { const { mais: _, ...um } = cofre; const s = (await abreTodas(um, senha)).sementes[cofre.endereco]; if (!s) throw new Error('Wrong password'); return s; }
 // A chave de operar: entra no Chrome e nao sai mais.
 export const soAssina = (semente) => chave(semente, false);
-export const assina = async (k, msg) => new Uint8Array(await S.sign('Ed25519', k instanceof CryptoKey ? k : await soAssina(k), msg));
+export const RECUSADA = 'This order did not pass the safety check, so nothing was signed'; // Nenhum codigo da extensao usa esta sem passar por assinaOrdem; prova/prova.sh confere.
+export const assinaCrua = async (k, msg) => new Uint8Array(await S.sign('Ed25519', k instanceof CryptoKey ? k : await soAssina(k), msg));
+// O unico lugar em que a chave da pessoa assina. `paraAssinar` confere a ordem contra o que ela mandou e devolve os bytes; ordem que nao passa volta vazia, e nada e assinado.
+export async function assinaOrdem(k, pedido, ficha) { const b = paraAssinar(pedido, ficha); if (!b.length) throw new Error(RECUSADA); const msg = Uint8Array.from(b, Number); return { msg, assinatura: await assinaCrua(k, msg) }; }
 
 // ---- Varias carteiras, uma senha so. A primeira fica onde sempre esteve; as outras entram em `mais`, cifradas com a mesma chave, cada uma com o seu iv. Assim a versao antiga da extensao continua abrindo a primeira, e nada precisa ser convertido.
 export const itens = (c) => (c ? [{ endereco: c.endereco, ...(c.e && { e: c.e }), iv: c.iv, dados: c.dados }, ...(c.mais || [])] : []); export const enderecosDo = (c) => itens(c).map((x) => x.endereco);

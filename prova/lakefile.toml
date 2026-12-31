@@ -1,0 +1,10 @@
+name = "tatu"
+version = "0.1.0"
+defaultTargets = ["Tatu", "confere"]
+
+[[lean_lib]]
+name = "Tatu"
+
+[[lean_exe]]
+name = "confere"
+root = "Confere"

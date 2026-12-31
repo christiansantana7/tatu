@@ -1,4 +1,4 @@
-import { de58, para58, pda, u32, u64 } from './tx.js';
+import { de58, para58, pda, u32, u64 } from './tx.js'; import { compraNaCurva, minimoAceito, vendaNoPool } from './provado.js'; // as contas sao escritas pelo Lean, a partir do que foi provado
 
 export const PUMP = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'; export const WSOL = 'So11111111111111111111111111111111111111112'; export const SISTEMA = '11111111111111111111111111111111';
 const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'; const TOKEN22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'; const ATA = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'; const CALCULO = 'ComputeBudget111111111111111111111111111111';
@@ -18,12 +18,12 @@ export function leCurva(d) {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength); const par = para58(d.slice(83, 115));
   return { vTok: v.getBigUint64(8, true), vSol: v.getBigUint64(16, true), rTok: v.getBigUint64(24, true), rSol: v.getBigUint64(32, true), completa: d[48] === 1, mayhem: d[81] === 1, cashback: d[82] === 1, criador: para58(d.slice(49, 81)), par, taxaCriador: d.length >= 123 ? v.getBigUint64(115, true) : 0n, emSol: par === SISTEMA || par === WSOL };
 }
-export function cotaCompra(c, lamports) { const liq = (lamports * 10000n) / (10000n + TAXA_BPS); const t = (liq * c.vTok) / (c.vSol + liq); return t < c.rTok ? t : c.rTok; }
-export function cotaVenda(c, tokens) { const b = (tokens * c.vSol) / (c.vTok + tokens); return b - (b * TAXA_BPS) / 10000n; }
+export const cotaCompra = (c, lamports) => compraNaCurva(c.vTok, c.vSol, c.rTok, TAXA_BPS, lamports);
+export const cotaVenda = (c, tokens) => vendaNoPool(c.vTok, c.vSol, TAXA_BPS, tokens);
 // Em moeda Mayhem o preco mostra mais SOL do que a curva tem: a venda acima do SOL real falha inteira.
 export const temSaida = (c, tokens) => (tokens * c.vSol) / (c.vTok + tokens) <= c.rSol;
 export function maximoVendavel(c, tokens) { if (temSaida(c, tokens)) return tokens; if (c.rSol >= c.vSol) return tokens; const t = (c.rSol * c.vTok) / (c.vSol - c.rSol); return (t * 995n) / 1000n; }
-export const comSlippage = (v, pct) => (v * BigInt(Math.round((100 - pct) * 100))) / 10000n;
+export const comSlippage = (v, pct) => minimoAceito(v, BigInt(Math.round((100 - pct) * 100)));
 
 export const limite = (cu, marcas = []) => ({ programa: CALCULO, contas: marcas.map((m) => [m, 0, 0]), dados: Uint8Array.from([2, ...u32(cu)]) });
 export const preco = (sol, cu) => ({ programa: CALCULO, contas: [], dados: Uint8Array.from([3, ...u64(Math.floor((sol * 1e15) / cu))]) });

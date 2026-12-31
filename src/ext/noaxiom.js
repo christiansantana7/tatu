@@ -1,6 +1,6 @@
 // Dentro do Axiom sem nada nosso na tela: a pessoa aperta o Buy e o Sell dele, e a ordem sai pela nossa rota, sem a taxa dele. O Axiom manda a ordem ja no apertar do botao, entao a decisao e ali.
 // A regra que manda em tudo: nunca as duas. O aperto e nosso inteiro, do apertar ao soltar, ou e dele inteiro. E o que a etiqueta diz e o que acontece.
-import { readTokenPage } from '../../../achador-og-20261227/extensao/src/content/token-page.js'; import { PARTES, envioDaOrdem, leAxiom, numAx, pctAx } from '../core/nativo.js'; import { casaTxt } from '../core/config.js'; import { criaAvisos } from './avisosax.js'; import { criaTextos } from './textos.js'; import { criaMapa } from './mapa.js'; import { som } from './pecas.js';
+import { readTokenPage } from '../../../achador-og-20261227/extensao/src/content/token-page.js'; import { PARTES, envioDaOrdem, leAxiom, numAx, pctAx } from '../core/nativo.js'; import { casaTxt } from '../core/config.js'; import { abreOg, julga, livre } from '../core/provado.js'; import { criaAvisos } from './avisosax.js'; import { criaTextos } from './textos.js'; import { criaMapa } from './mapa.js'; import { som } from './pecas.js';
 import { achaPnl, adivinhado, aMercado, botaoGrande, casaDaBoleta, casas, colunaDe, corpos, daLista, estranho, forma, JANELA, leAjustes, leValor, LINHA, linhaNumero, moedaDaJanela, outrosDoPnl, presetDaJanela, trocaDoBuy, txt, valores, zona } from './zonas.js';
 const OUVE = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'auxclick', 'dblclick', 'keydown', 'keyup']; const acha = (c) => (c.match(/\/(?:meme|token|t|solana)\/(?:solana\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/) || c.match(/\/(0x[a-fA-F0-9]{40})(?:\/|$)/))?.[1] || null; const daPagina = () => acha(location.pathname);
 export function liga() {
@@ -32,19 +32,22 @@ let avisoT = null; let pausaT = 0; function olhaTranca() { if (!ligado() || !S.r
 let avisoC = null; let casaVista = 0; function olhaCasa() { const n = S.cfg?.casaNova || 0; if (avisoC && n !== casaVista) { avisoC.tira(); avisoC = null; } if (!n || avisoC || !ligado() || !S.real || document.hidden || !document.body) return; casaVista = n; avisoC = avisos.poe({ tipo: 'duvida', texto: t('casaT', { x: casaTxt(n) }), detalhe: t('casaD'), botoes: [{ t: t('entendi'), f: () => { avisoC = null; delete S.cfg.casaNova; pede({ tipo: 'casa_dita', bps: n }).then(() => volta()); } }], ms: 0, junta: 'casa' }); }
 
 // ---- A trava. Ouve na janela, antes de tudo que a pagina registrou.
-const para = (e) => { e.stopImmediatePropagation(); e.preventDefault(); }; let presa = null; let dela = null; let lateral = null; const dentro = (p, e) => p.el === e.target || p.el.contains(e.target); const disse = new WeakMap(); // o que a etiqueta de cada painel dizia quando foi desenhada
+const para = (e) => { e.stopImmediatePropagation(); e.preventDefault(); }; let lateral = null; const dentro = (p, e) => p.el === e.target || p.el.contains(e.target); const disse = new WeakMap(); // o que a etiqueta de cada painel dizia quando foi desenhada
 const mudou = () => { desenha(); avisos.poe({ tipo: 'duvida', texto: t('mudou'), ms: 5000, junta: 'mudou' }); };
+// O aperto em curso: de quem ele e, em que botao comecou e a ordem lida naquela hora. Quem decide e `julga`, escrita pelo Lean a partir do que foi provado em prova/Tatu/Aperto.lean: um aperto nunca manda as duas ordens e nunca some calado.
+// Aqui so se conta a ela o que a pagina mostrou, e se faz o que ela mandar.
+let aperto = livre; let preso = null; const daTecla = new Map(); const passouDireto = () => julga(livre, { aperta: true, botao: false }).fica;
 function guarda(e) {
-  if (!ligado()) return; const chave = e.type === 'keydown' || e.type === 'keyup';
+  if (!ligado()) { if (e.type === 'pointerdown') aperto = passouDireto(); return; } const chave = e.type === 'keydown' || e.type === 'keyup';
   // A extensao foi atualizada com a pagina aberta: no treino, segura o aperto ate a pessoa recarregar, para ele nao virar ordem de verdade no Axiom.
   if (!vivo()) { if (treina() && S.cfg.nativo_ligado && (chave ? espaco && e.type === 'keydown' && e.code !== 'Space' && !!alvoDaTecla(e, e.code) : e.isTrusted && zona(e.target))) { para(e); if (e.type === 'pointerdown' || chave) avisos.poe({ tipo: 'mau', texto: 'Refresh the page', ms: 6000, junta: 'recarrega' }); } else if (chave) seguras(e); return; }
   if (chave) { if (e.isTrusted) tecla(e); else repetida(e); return; } if (!e.isTrusted) return; if (e.button === 3 || e.button === 4) { doLado(e); return; }
-  if (presa && Date.now() > presa.ate) presa = null; if (presa && dentro(presa, e)) { para(e); if (e.type === 'click') { const p = presa; presa = null; if (p.noClique) dispara(p.z); } return; }
-  if (e.type === 'click' && setinha(e)) return; if (e.type !== 'pointerdown' && e.type !== 'click') return; if (e.type === 'pointerdown' && (e.button !== 0 || !e.isPrimary)) return;
-  const z = zona(e.target); if (!z) return; if (e.type === 'click' && dela && Date.now() < dela.ate && dentro(dela, e)) { dela = null; return; } // comecou do lado dele, termina do lado dele
-  axiom(true); const q = impede(z.onde, z.raiz, z);
-  if (q) { if (disse.get(z.raiz) === null) { para(e); presa = { el: z.el, z, ate: Date.now() + 3000 }; mudou(); return; } if (e.type === 'pointerdown') { dela = { el: z.el, ate: Date.now() + 3000 }; if (z.onde === 'lista' || q === 'trancada' || q === 'semValendo') conta1(q, z); } return; }
-  para(e); const rapido = axiom().rapido; if (e.type === 'click') { if (!rapido) dispara(z); return; } presa = { el: z.el, z, noClique: !rapido, ate: Date.now() + 3000 }; if (rapido) dispara(z);
+  const clique = e.type === 'click'; const aperta = e.type === 'pointerdown' && e.isPrimary; const noMesmo = !!preso && dentro(preso, e); if (clique && !noMesmo && setinha(e)) return;
+  // So le a pagina se `julga` perguntar, e uma vez so.
+  let z; let q; const alvo = () => { if (z === undefined) z = ((clique || e.button === 0) && zona(e.target)) || null; return z; }; const trava = () => { if (q === undefined) { axiom(true); q = impede(alvo().onde, alvo().raiz, alvo()); } return q; };
+  const d = julga(aperto, { aperta, clique, solto: clique && !e.detail, dentro: noMesmo, get botao() { return !!alvo(); }, get impedida() { return !!trava(); }, get prometida() { return !!trava() && disse.get(alvo().raiz) === null; }, get rapido() { return axiom().rapido; } });
+  if (d.segura) para(e); aperto = d.fica; const lida = z || preso?.z; if (aperta) preso = d.fica.nosso ? { el: z.el, z } : null; // o clique que fecha o aperto manda o que foi lido no apertar
+  if (d.avisa) mudou(); if (d.manda) dispara(lida); if (aperta && z && d.fica.deles && (z.onde === 'lista' || q === 'trancada' || q === 'semValendo')) conta1(q, z);
 }
 for (const q of OUVE) addEventListener(q, guarda, true);
 
@@ -68,8 +71,13 @@ function alvoDaTecla(e, code) {
   const B = [...l.querySelectorAll('[data-quick-buy-button],[data-pulse-qb-face] button')].filter((b, x, L) => L.indexOf(b) === x && !b.closest('[data-pulse-qb-sell]')).map((b) => daLista(b, l)).filter((z) => z.lado === 'compra'); return B.length && B.every((z) => z.v === B[0].v && z.un === B[0].un) ? B[0] : nada; // dois botoes com valores diferentes: nao da para saber qual a tecla usa
 }
 function tecla(e, code = e.code) {
-  seguras(e, code); if (e.type === 'keyup' || digita(e.target)) return false; const z = alvoDaTecla(e, code); if (!z) return false; axiom(true); const q = impede(z.onde, z.raiz, z);
-  if (q) { if (z.raiz && z.onde !== 'lista' && disse.get(z.raiz) === null) { para(e); if (!e.repeat) mudou(); return true; } passou = { code, ate: Date.now() + 1000 }; if (!e.repeat && (z.onde === 'lista' || !z.raiz || q === 'trancada' || q === 'semValendo')) conta1(q, z); return false; } para(e); if (!e.repeat) dispara(z); return true;
+  seguras(e, code); if (e.type === 'keyup') { daTecla.delete(code); return false; } if (digita(e.target)) return false; const deixa = () => { passou = { code, ate: Date.now() + 1000 }; };
+  // Tecla segurada: o dono e o do primeiro toque, mesmo que algo mude no meio.
+  if (e.repeat && daTecla.has(code)) { const d = julga(daTecla.get(code), { aperta: false, clique: false, dentro: true }); if (d.segura) para(e); else deixa(); return d.segura; } daTecla.delete(code);
+  const z = alvoDaTecla(e, code); if (!z) return false; axiom(true); const q = impede(z.onde, z.raiz, z);
+  const d = julga(livre, { aperta: true, botao: true, impedida: !!q, prometida: !!z.raiz && z.onde !== 'lista' && disse.get(z.raiz) === null, rapido: !e.repeat }); if (!e.repeat) daTecla.set(code, d.fica);
+  if (d.segura) para(e); if (d.avisa && !e.repeat) mudou(); if (d.manda) dispara(z); if (d.fica.deles) { deixa(); if (!e.repeat && (z.onde === 'lista' || !z.raiz || q === 'trancada' || q === 'semValendo')) conta1(q, z); }
+  return d.segura;
 }
 // Botao lateral do mouse usado como tecla. Quando a ordem e nossa, o soltar tambem fica aqui, senao o navegador volta a pagina.
 function doLado(e) { if (e.type === 'mousedown') lateral = tecla(e, e.button === 3 ? 'MouseBack' : 'MouseForward') ? { b: e.button, ate: Date.now() + 3000 } : null; else if (lateral?.b === e.button && Date.now() < lateral.ate) { para(e); if (e.type === 'auxclick') lateral = null; } }
@@ -133,7 +141,7 @@ let fila = null; let lor = null; const tiraFila = () => { fila?.remove(); fila =
 const pOg = (c) => Math.min(95, Math.max(1, Math.round(c * 100))); const ehOg = (sim, nivel) => (typeof sim === 'boolean' ? sim : nivel === 'ok');
 // Regra do dono (30/12/2026): OG e a mais antiga que migrou, pagou a Dex e segue viva. Main, ideia de @lucasmsdev, e a de maior valor. A % e outra coisa: a chance de ser a escolhida daqui para a frente.
 // O clique so abre a OG, e nada quando a moeda aberta ja e ela. Nunca a segunda colocada nem a mais antiga: em 30/12/2026 um clique numa OG + Main abriu uma rug.
-const ogAbre = (og) => (og?.titulo?.tem && !og.titulo.og && og.outra?.titular && og.outra.mint !== og.mint ? og.outra.mint : null);
+const ogAbre = (og) => abreOg({ aberta: og?.mint || '', ehOg: !!og?.titulo?.og, temOg: !!og?.titulo?.tem, outra: og?.outra?.mint || '', outraTitular: !!og?.outra?.titular }) || null;
 const ogNome = (T) => [T.og && 'OG', T.main && 'Main'].filter(Boolean).join(' + ') || t(T.tem ? 'ogNao' : 'ogAinda'); const ogCel = (og) => { const T = og?.titulo; const n = (og?.total || 1).toLocaleString('en-US'); const de = og?.total > 1 ? t('ogDe', { n }) : t('og'); if (!og) return ['…', t('og'), '--text-primary', '']; if (og.nada) return ['?', t('og'), '--text-primary', ''];
   if (Number.isFinite(og.chance)) { const p = pOg(og.chance); const o = og.favorita; return [`${p}%`, T ? ogNome(T) : de, p >= 70 ? '--increase' : p < 30 ? '--decrease' : '--text-primary', [t('ogDica', { p }), T && t('ogRegra', { n }), T?.tem && !T.og ? t('ogClique') : o && Number.isFinite(o.chance) && t('ogOutra', { n: o.nome, p: pOg(o.chance) })].filter(Boolean).join('. ')]; }
   if (og.unica) return T && !T.og ? ['Only 1', t('ogVivas', { n }), '--increase', `${t('ogUnica', { n })}. ${t('ogRegra', { n })}`] : ['Yes', de, '--increase', t('ogUnica', { n })]; if (og.so && og.level === 'ok') return ['Yes', t('ogSo'), '--increase', t('ogSoDica')]; if (Number.isFinite(og.pontos)) return [`${og.pontos}/6`, t('og'), og.level === 'ok' ? '--increase' : og.level === 'bad' ? '--decrease' : '--text-primary', og.headline || '']; /* sem a chance, volta aos pontos */ const nao = (og.parada && og.total > 1) || og.level === 'bad'; return [nao ? 'No' : '?', de, nao ? '--decrease' : '--text-primary', og.headline || '']; };

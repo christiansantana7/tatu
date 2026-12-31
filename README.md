@@ -48,6 +48,7 @@ Prices, balances and holders are read by your own browser, straight from the Sol
 - `src/ext`: the extension.
 - `testes/cofre-dentro.mjs`: tests the vault from the inside. Run it with `node testes/cofre-dentro.mjs`, nothing to install.
 - `testes/confere-servidor.mjs`: hands the extension bad orders, as a hacked server would, and checks that none gets signed.
+- `prova/`: the parts that touch money, written and proven in Lean 4. What your key signs comes out of there: only you sign, the swap never takes more than you pressed, and SOL only goes to your own account, our fee wallet or a known tip address. `prova/README.md` says what is proven, what is not, and how to check it yourself.
 
 The names in the code and its comments are in Portuguese.
 

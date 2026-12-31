@@ -1,4 +1,5 @@
 // Monta a transacao v0 na mao, para saber exatamente o que vai assinado. Sem biblioteca de carteira.
+import { escreve } from './provado.js';
 const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 export function de58(t) { let v = 0n; for (const c of t) { const i = A.indexOf(c); if (i < 0) throw new Error('invalid address'); v = v * 58n + BigInt(i); } const o = []; for (; v > 0n; v >>= 8n) o.unshift(Number(v & 255n)); for (const c of t) { if (c !== '1') break; o.unshift(0); } return Uint8Array.from(o); }
 export function para58(b) { let v = 0n; for (const x of b) v = v * 256n + BigInt(x); let t = ''; for (; v > 0n; v /= 58n) t = A[Number(v % 58n)] + t; for (const x of b) { if (x) break; t = `1${t}`; } return t; }
@@ -12,20 +13,23 @@ export async function pda(sementes, programa) {
 }
 export const u64 = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(v), true); return b; };
 export const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v, true); return b; };
-const curto = (v) => { const o = []; for (;;) { const x = v & 127; v >>= 7; if (!v) { o.push(x); return o; } o.push(x | 128); } };
 // instrucao: { programa, contas: [[endereco, escreve, assina]], dados }
 // tabelas: [{ endereco, lista }]. Conta que esta numa tabela da rede vai como numero de 1 byte, e a ordem fica menor.
 // Quem diz o que ha em cada tabela e o servidor, e na rede pode haver outra conta naquele numero. Por isso uma conta so vai por tabela se TODA instrucao que a usa deixar, em `soltas`: true (instrucao que ja veio do servidor) ou a lista das que o proprio programa confere. O resto, como conta da pessoa e destino de dinheiro, vai escrito por extenso.
 // `presas` vence `soltas`: numa instrucao do servidor, as contas da pessoa que foram conferidas.
 const podeSoltar = (i, e) => !i.presas?.includes(e) && (i.soltas === true || !!i.soltas?.includes(e));
-export function mensagem(pagador, instrucoes, blockhash, tabelas = []) {
+// Endereco como numero de 256 bits, que e como o Lean o ve. Texto que nao da 32 bytes nao e endereco.
+const numeros = new Map(); export function numeroDe(t) { let v = numeros.get(t); if (v === undefined) { const b = de58(t); if (b.length !== 32) throw new Error('invalid address'); v = 0n; for (const x of b) v = v * 256n + BigInt(x); if (numeros.size > 5000) numeros.clear(); numeros.set(t, v); } return v; }
+// A ordem separada em pecas. Quem a transforma em bytes e `escreve`, escrita pelo Lean, a mesma que o fiscal da assinatura usa: o que ele aprova e o que a chave assina.
+export const emBytes = (f) => Uint8Array.from(escreve(f), Number); export const mensagem = (...a) => emBytes(ficha(...a));
+export function ficha(pagador, instrucoes, blockhash, tabelas = []) {
   const m = new Map([[pagador, [true, true]]]);
   for (const i of instrucoes) { for (const [e, w, s] of i.contas) { const a = m.get(e) || [false, false]; m.set(e, [a[0] || !!w, a[1] || !!s]); } if (!m.has(i.programa)) m.set(i.programa, [false, false]); }
   const fixas = new Set(instrucoes.flatMap((i) => [i.programa, ...i.contas.map(([e]) => e).filter((e) => !podeSoltar(i, e))])); const T = tabelas.map((t) => ({ endereco: t.endereco, w: [], r: [] })); for (const [e, [w, s]] of [...m]) { if (s || fixas.has(e)) continue; const j = tabelas.findIndex((t) => t.lista.includes(e)); if (j >= 0) { T[j][w ? 'w' : 'r'].push([e, tabelas[j].lista.indexOf(e)]); m.delete(e); } } const U = T.filter((t) => t.w.length + t.r.length);
   const ordem = ([, [w, s]]) => (s ? 0 : 2) + (w ? 0 : 1); const k = [...m].map((x, i) => [x, i]).sort((a, b) => ordem(a[0]) - ordem(b[0]) || a[1] - b[1]).map(([x]) => x);
   const idx = new Map([...k.map(([e]) => e), ...U.flatMap((t) => t.w.map(([e]) => e)), ...U.flatMap((t) => t.r.map(([e]) => e))].map((e, i) => [e, i])); const as = k.filter(([, f]) => f[1]).length;
-  return Uint8Array.from([128, as, k.filter(([, f]) => f[1] && !f[0]).length, k.filter(([, f]) => !f[1] && !f[0]).length, ...curto(k.length), ...k.flatMap(([e]) => [...de58(e)]), ...de58(blockhash), ...curto(instrucoes.length),
-    ...instrucoes.flatMap((i) => [idx.get(i.programa), ...curto(i.contas.length), ...i.contas.map(([e]) => idx.get(e)), ...curto(i.dados.length), ...i.dados]), U.length, ...U.flatMap((t) => [...de58(t.endereco), ...[t.w, t.r].flatMap((l) => [...curto(l.length), ...l.map(([, n]) => n)])])]);
+  const n = (l) => l.map(([, x]) => BigInt(x)); return { assinam: BigInt(as), assinamLendo: BigInt(k.filter(([, f]) => f[1] && !f[0]).length), lendo: BigInt(k.filter(([, f]) => !f[1] && !f[0]).length), chaves: k.map(([e]) => numeroDe(e)), bloco: numeroDe(blockhash),
+    passos: instrucoes.map((i) => ({ programa: BigInt(idx.get(i.programa)), contas: i.contas.map(([e]) => BigInt(idx.get(e))), dados: Array.from(i.dados, BigInt) })), tabelas: U.map((t) => ({ chave: numeroDe(t.endereco), grava: n(t.w), le: n(t.r) })) };
 }
 export const transacao = (msg, assinatura = new Uint8Array(64)) => { if (msg[1] !== 1) throw new Error('only one signature'); const t = Uint8Array.from([1, ...assinatura, ...msg]); if (t.length > 1232) throw new Error(`transaction too big: ${t.length} bytes`); return t; };
 export const b64 = (b) => btoa(String.fromCharCode(...b));
