@@ -11,8 +11,13 @@ example : ∀ B Q R taxa l : Nat, compraCurva B Q R taxa l ≤ R ∧ compraCurva
 /-- 2. comprar e vender em seguida nunca aparece como lucro -/
 example : ∀ B Q taxa l : Nat, voltaPool B Q taxa l ≤ l := ida_e_volta
 example : ∀ B Q R taxa l s : Nat, voltaCurva B Q R taxa l = some s → s ≤ l := ida_e_volta_curva
-/-- 3. a nossa taxa nunca passa de 0,25%, mande o servidor o que mandar -/
-example : ∀ bps l : Nat, casa (aceita bps) l * 400 ≤ l := taxa_tem_teto
+/-- 3. a nossa parte nunca passa da que a pessoa viu, nem de 0,25% de tudo o que ela operou, mande o servidor o que mandar e sejam quantas ordens forem -/
+example : SAI = 100 := rfl
+example : ∀ bps : Nat, aceita bps ≤ bps ∧ aceita bps ≤ 25 := fun bps => ⟨Nat.min_le_right 25 bps, Nat.min_le_left 25 bps⟩
+example : ∀ (bps : Nat) (L : List Nat), (L.foldl (lanca bps) ⟨0, 0⟩).nosso * SAI ≤ aceita bps * (L.foldl (lanca bps) ⟨0, 0⟩).cobrado := a_nossa_parte
+example : ∀ (bps : Nat) (V : List Nat), ((V.map (casa SAI)).foldl (lanca bps) ⟨0, 0⟩).nosso * 400 ≤ V.sum := nossa_parte_tem_teto
+/-- e ordem contada como nossa que não entrou não estraga a conta: sem ela, a nossa parte continua dentro do combinado -/
+example : ∀ bps cobrado nosso taxa : Nat, nossaVez bps cobrado nosso taxa = true → nosso * SAI ≤ aceita bps * cobrado := se_falhar_a_conta_vale
 /-- 4. o mínimo aceito respeita a tolerância escolhida, para cima e para baixo -/
 example : ∀ v c : Nat, c ≤ 10000 → minimo v c ≤ v := minimo_nao_passa
 example : ∀ v c : Nat, v * c < (minimo v c + 1) * 10000 := minimo_protege
@@ -38,24 +43,43 @@ example : ∀ (s : Aperto) (t : Toque), (julga s t).manda = true → (julga s t)
 
 /-- 10. se saíram bytes para assinar, eles só podem ser lidos como a ordem que foi conferida -/
 example : ∀ (o : Ordem) (m : Mensagem), paraAssinar o m ≠ [] → leMensagem (paraAssinar o m) = some m ∧ aprova o m = true := o_que_se_assina
-/-- 11. só a pessoa assina, toda instrução é conhecida, e o que entra na troca não passa do que ela apertou -/
+/-- 11. só a pessoa assina, toda instrução é conhecida, o que entra na troca não passa do que ela apertou, e a taxa inteira não passa de 1% -/
 example : ∀ (o : Ordem) (m : Mensagem), aprova o m = true →
     m.assinam = 1 ∧ quem m 0 = o.dono ∧ (∀ p ∈ m.passos, conhecida o m p = true)
-    ∧ soma m (paraEmbrulho o m) ≤ o.valor ∧ soma m (paraCasa o m) ≤ casa 25 o.base
+    ∧ soma m (paraEmbrulho o m) ≤ o.valor ∧ soma m (paraCofre o m) + soma m (paraCasa o m) ≤ casa SAI o.base
+    ∧ (soma m (paraCasa o m) = 0 ∨ nossaVez o.parte o.cobrado o.nosso (soma m (paraCasa o m)) = true)
     ∧ soma m (paraGorjeta o m) + prioridade m + REDE ≤ o.envio
     ∧ (o.par = 0 → soma m (entraNaPump m) + soma m (entraFora m) ≤ o.valor + o.moedas)
     ∧ (o.par ≠ 0 → soma m (entraNaPump m) ≤ o.par ∧ soma m (entraFora m) ≤ o.valor) := regras
-/-- 12. todo o SOL transferido, somado, cabe no valor, na taxa de até 0,25% e no envio que a tela mostrou -/
+/-- 12. todo o SOL transferido, somado, cabe no valor, no 1% e no envio que a tela mostrou -/
+example : ∀ l : Nat, casa SAI l * 100 ≤ l := um_por_cento
 example : ∀ (o : Ordem) (m : Mensagem), aprova o m = true →
-    soma m (transferido m) + prioridade m + REDE ≤ o.valor + casa 25 o.base + o.envio := nada_alem_do_mandado
-/-- 13. SOL só sai da carteira da pessoa, e só para a conta de SOL dela, a nossa taxa ou um endereço conhecido de gorjeta, escrito por extenso -/
+    soma m (transferido m) + prioridade m + REDE ≤ o.valor + casa SAI o.base + o.envio := nada_alem_do_mandado
+/-- 13. SOL só sai da carteira da pessoa, e só para a conta de SOL dela, o cofre dela, a nossa parte ou um endereço conhecido de gorjeta, escrito por extenso -/
 example : ∀ (o : Ordem) (m : Mensagem), aprova o m = true → ∀ p ∈ m.passos, transfere m p = true →
-    conta m p 0 = o.dono ∧ conta m p 1 ≠ NINGUEM ∧ (conta m p 1 = o.embrulho ∨ conta m p 1 = o.casa ∨ conta m p 1 ∈ o.gorjetas) := so_para_conhecidos
+    conta m p 0 = o.dono ∧ conta m p 1 ≠ NINGUEM ∧ (conta m p 1 = o.embrulho ∨ conta m p 1 = o.cofre ∨ conta m p 1 = o.casa ∨ conta m p 1 ∈ o.gorjetas) := so_para_conhecidos
 /-- 14. ninguém ganha poder sobre as moedas: transferir, autorizar outro ou trocar de dono não passa -/
 example : ∀ (o : Ordem) (m : Mensagem), aprova o m = true → ∀ p ∈ m.passos, (quem m p.programa = TOKEN ∨ quem m p.programa = TOKEN22) →
     (p.dados = [9] ∧ conta m p 1 = o.dono ∧ conta m p 2 = o.dono) ∨ (p.dados = [17] ∧ conta m p 0 = o.embrulho) := ninguem_ganha_poder
+/-- 15. ordem que paga a nossa parte só é assinada se, contando com ela, o que ficou com a gente continua dentro do que a pessoa viu -/
+example : ∀ (o : Ordem) (m : Mensagem), aprova o m = true → soma m (paraCasa o m) ≠ 0 →
+    (o.nosso + soma m (paraCasa o m)) * SAI ≤ aceita o.parte * (o.cobrado + soma m (paraCasa o m)) := nossa_parte_dentro_do_visto
+
+/-! O cofre de cashback. `paraSacar` é a única origem dos bytes de um saque. -/
+
+/-- 16. tirar do cofre só tem um destino, a carteira da própria pessoa, e a prioridade gasta nisso tem teto -/
+example : PRESSA = 20000 := rfl
+example : ∀ (dono cofre : Nat) (m : Mensagem), aprovaSaque dono cofre m = true →
+    m.assinam = 1 ∧ quem m 0 = dono ∧ prioridade m ≤ PRESSA
+    ∧ ∀ p ∈ m.passos, (p.dados.take 4 = [11, 0, 0, 0] ∧ conta m p 0 = cofre ∧ conta m p 2 = dono) ∨ quem m p.programa = CALCULO := saque_so_volta_para_a_pessoa
+/-- 17. se saíram bytes de um saque, eles só podem ser lidos como o saque que foi conferido -/
+example : ∀ (dono cofre : Nat) (m : Mensagem), paraSacar dono cofre m ≠ [] →
+    leMensagem (paraSacar dono cofre m) = some m ∧ aprovaSaque dono cofre m = true := o_que_se_saca
 
 #print axioms o_que_se_assina
+#print axioms o_que_se_saca
+#print axioms saque_so_volta_para_a_pessoa
+#print axioms nossa_parte_dentro_do_visto
 #print axioms regras
 #print axioms nada_alem_do_mandado
 #print axioms so_para_conhecidos
@@ -64,7 +88,10 @@ example : ∀ (o : Ordem) (m : Mensagem), aprova o m = true → ∀ p ∈ m.pass
 #print axioms curva_cabe
 #print axioms ida_e_volta
 #print axioms ida_e_volta_curva
-#print axioms taxa_tem_teto
+#print axioms a_nossa_parte
+#print axioms nossa_parte_tem_teto
+#print axioms se_falhar_a_conta_vale
+#print axioms um_por_cento
 #print axioms minimo_nao_passa
 #print axioms minimo_protege
 #print axioms clique_so_abre_a_og

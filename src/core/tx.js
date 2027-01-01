@@ -11,6 +11,8 @@ export async function pda(sementes, programa) {
   for (let n = 255; n >= 0; n -= 1) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from([...s.flatMap((x) => [...x]), n, ...de58(programa), ...new TextEncoder().encode('ProgramDerivedAddress')]))); if (!naCurva(h)) { const e = para58(h); if (guardado.size > 5000) guardado.clear(); guardado.set(k, e); return e; } }
   throw new Error('no PDA');
 }
+// O cofre de cashback: um endereco tirado da carteira da pessoa com um nome fixo. So quem assina por ela tira de la, e ele nunca vem do servidor. E o createWithSeed da Solana: qualquer carteira ou programa com a chave dela abre, mesmo sem o Tatu.
+export const SEMENTE = 'tatu-cashback'; const cofres = new Map(); export async function cofreDe(dono) { let e = cofres.get(dono); if (!e) { const b = de58(dono); if (b.length !== 32) throw new Error('invalid address'); e = para58(new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from([...b, ...new TextEncoder().encode(SEMENTE), ...new Uint8Array(32)])))); if (cofres.size > 5000) cofres.clear(); cofres.set(dono, e); } return e; }
 export const u64 = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(v), true); return b; };
 export const u32 = (v) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v, true); return b; };
 // instrucao: { programa, contas: [[endereco, escreve, assina]], dados }

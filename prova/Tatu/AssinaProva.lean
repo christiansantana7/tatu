@@ -6,8 +6,8 @@ namespace Tatu
 
 /-! O dinheiro. -/
 
-theorem soma_tres (L : List Passo) (t a b c : Passo → Nat) (h : ∀ p, t p = a p + b p + c p) :
-    (L.map t).sum = (L.map a).sum + (L.map b).sum + (L.map c).sum := by
+theorem soma_quatro (L : List Passo) (t a b c d : Passo → Nat) (h : ∀ p, t p = a p + b p + c p + d p) :
+    (L.map t).sum = (L.map a).sum + (L.map b).sum + (L.map c).sum + (L.map d).sum := by
   induction L with
   | nil => rfl
   | cons p L ih =>
@@ -16,21 +16,22 @@ theorem soma_tres (L : List Passo) (t a b c : Passo → Nat) (h : ∀ p, t p = a
 
 /-- cada transferência de SOL cai em uma gaveta só, e nenhuma fica de fora -/
 theorem reparte (o : Ordem) (m : Mensagem) (p : Passo) :
-    transferido m p = paraEmbrulho o m p + paraCasa o m p + paraGorjeta o m p := by
-  unfold paraEmbrulho paraCasa paraGorjeta
-  cases h1 : (conta m p 1 == o.embrulho) <;> cases h2 : (conta m p 1 == o.casa) <;> simp [bne, h1, h2]
+    transferido m p = paraEmbrulho o m p + paraCofre o m p + paraCasa o m p + paraGorjeta o m p := by
+  unfold paraEmbrulho paraCofre paraCasa paraGorjeta
+  cases h1 : (conta m p 1 == o.embrulho) <;> cases h2 : (conta m p 1 == o.cofre) <;> cases h3 : (conta m p 1 == o.casa) <;> simp [bne, h1, h2, h3]
 
 /-- o que `aprova` confere, em palavras de matemática -/
 theorem regras (o : Ordem) (m : Mensagem) (h : aprova o m = true) :
     m.assinam = 1 ∧ quem m 0 = o.dono ∧ (∀ p ∈ m.passos, conhecida o m p = true)
-    ∧ soma m (paraEmbrulho o m) ≤ o.valor ∧ soma m (paraCasa o m) ≤ casa 25 o.base
+    ∧ soma m (paraEmbrulho o m) ≤ o.valor ∧ soma m (paraCofre o m) + soma m (paraCasa o m) ≤ casa SAI o.base
+    ∧ (soma m (paraCasa o m) = 0 ∨ nossaVez o.parte o.cobrado o.nosso (soma m (paraCasa o m)) = true)
     ∧ soma m (paraGorjeta o m) + prioridade m + REDE ≤ o.envio
     ∧ (o.par = 0 → soma m (entraNaPump m) + soma m (entraFora m) ≤ o.valor + o.moedas)
     ∧ (o.par ≠ 0 → soma m (entraNaPump m) ≤ o.par ∧ soma m (entraFora m) ≤ o.valor) := by
   unfold aprova at h
-  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Nat.ble_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, _⟩, h3⟩, _⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩ := h
-  refine ⟨h1, h3, h5, h6, h7, h8, ?_, ?_⟩
+  simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true, Nat.ble_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, _⟩, h3⟩, _⟩, h5⟩, h6⟩, h7⟩, hv⟩, h8⟩, h9⟩ := h
+  refine ⟨h1, h3, h5, h6, h7, hv, h8, ?_, ?_⟩
   · intro hp
     simp only [hp, ite_true, Nat.ble_eq] at h9
     exact h9
@@ -38,17 +39,25 @@ theorem regras (o : Ordem) (m : Mensagem) (h : aprova o m = true) :
     simp only [hp, ite_false, Bool.and_eq_true, Nat.ble_eq] at h9
     exact h9
 
-/-- Todo o SOL que a ordem transfere, some-se o que se somar, cabe no valor, na nossa taxa e no envio que a tela mostrou. -/
+/-- Ordem que paga a nossa parte só é assinada se, contando com ela, o que ficou com a gente continua dentro do que a pessoa viu, e nunca acima de um quarto do que saiu em taxa. -/
+theorem nossa_parte_dentro_do_visto (o : Ordem) (m : Mensagem) (h : aprova o m = true) (hp : soma m (paraCasa o m) ≠ 0) :
+    (o.nosso + soma m (paraCasa o m)) * SAI ≤ aceita o.parte * (o.cobrado + soma m (paraCasa o m)) := by
+  rcases (regras o m h).2.2.2.2.2.1 with h0 | h0
+  · exact absurd h0 hp
+  · unfold nossaVez at h0
+    exact Nat.le_of_ble_eq_true h0
+
+/-- Todo o SOL que a ordem transfere, some-se o que se somar, cabe no valor, no 1% e no envio que a tela mostrou. -/
 theorem nada_alem_do_mandado (o : Ordem) (m : Mensagem) (h : aprova o m = true) :
-    soma m (transferido m) + prioridade m + REDE ≤ o.valor + casa 25 o.base + o.envio := by
-  obtain ⟨_, _, _, h1, h2, h3, _, _⟩ := regras o m h
-  have hs : soma m (transferido m) = soma m (paraEmbrulho o m) + soma m (paraCasa o m) + soma m (paraGorjeta o m) :=
-    soma_tres m.passos _ _ _ _ (reparte o m)
+    soma m (transferido m) + prioridade m + REDE ≤ o.valor + casa SAI o.base + o.envio := by
+  obtain ⟨_, _, _, h1, h2, _, h3, _, _⟩ := regras o m h
+  have hs : soma m (transferido m) = soma m (paraEmbrulho o m) + soma m (paraCofre o m) + soma m (paraCasa o m) + soma m (paraGorjeta o m) :=
+    soma_quatro m.passos _ _ _ _ _ (reparte o m)
   omega
 
-/-- SOL só sai da carteira da pessoa, e só vai para a conta de SOL dela, para a nossa taxa ou para um endereço conhecido de gorjeta, sempre escrito por extenso. -/
+/-- SOL só sai da carteira da pessoa, e só vai para a conta de SOL dela, para o cofre dela, para a nossa parte ou para um endereço conhecido de gorjeta, sempre escrito por extenso. -/
 theorem so_para_conhecidos (o : Ordem) (m : Mensagem) (h : aprova o m = true) (p : Passo) (hp : p ∈ m.passos) (ht : transfere m p = true) :
-    conta m p 0 = o.dono ∧ conta m p 1 ≠ NINGUEM ∧ (conta m p 1 = o.embrulho ∨ conta m p 1 = o.casa ∨ conta m p 1 ∈ o.gorjetas) := by
+    conta m p 0 = o.dono ∧ conta m p 1 ≠ NINGUEM ∧ (conta m p 1 = o.embrulho ∨ conta m p 1 = o.cofre ∨ conta m p 1 = o.casa ∨ conta m p 1 ∈ o.gorjetas) := by
   have hc := (regras o m h).2.2.1 p hp
   unfold transfere at ht
   simp only [Bool.and_eq_true, beq_iff_eq] at ht
@@ -66,10 +75,11 @@ theorem so_para_conhecidos (o : Ordem) (m : Mensagem) (h : aprova o m = true) (p
   simp only [n1, n2, n3, n4, n5, n6, n7, n8, false_and, or_false, or_self] at hc
   rcases hc with hc | hc
   · refine ⟨hc.1.1.2, hc.1.2, ?_⟩
-    rcases hc.2 with (h | h) | h
+    rcases hc.2 with ((h | h) | h) | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr h))
   · rw [hc.1.2] at hd
     simp at hd
 
@@ -208,6 +218,32 @@ theorem o_que_se_assina (o : Ordem) (m : Mensagem) (h : paraAssinar o m ≠ []) 
     leMensagem (paraAssinar o m) = some m ∧ aprova o m = true := by
   unfold paraAssinar at h ⊢
   cases hc : (cabe m && aprova o m)
+  · simp [hc] at h
+  · simp only [Bool.and_eq_true] at hc
+    simp [hc.2, so_um_jeito_de_ler m hc.1]
+
+/-! O cofre. -/
+
+/-- Tirar do cofre só tem um destino: a carteira da própria pessoa. Fora isso, o saque só pode pedir cálculo, e gasta no máximo o teto de prioridade. -/
+theorem saque_so_volta_para_a_pessoa (dono cofre : Nat) (m : Mensagem) (h : aprovaSaque dono cofre m = true) :
+    m.assinam = 1 ∧ quem m 0 = dono ∧ prioridade m ≤ PRESSA
+    ∧ ∀ p ∈ m.passos, (p.dados.take 4 = [11, 0, 0, 0] ∧ conta m p 0 = cofre ∧ conta m p 2 = dono) ∨ quem m p.programa = CALCULO := by
+  unfold aprovaSaque at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, Nat.ble_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨h1, _⟩, h3⟩, _⟩, _⟩, h6⟩, h7⟩ := h
+  refine ⟨h1, h3, h7, fun p hp => ?_⟩
+  have hc := h6 p hp
+  unfold passoDeSaque at hc
+  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hc
+  rcases hc with hc | hc
+  · exact Or.inl ⟨hc.1.1.1.1.2, hc.1.1.2, hc.2⟩
+  · exact Or.inr hc.1
+
+/-- Os bytes do saque também só podem ser lidos como o saque conferido. -/
+theorem o_que_se_saca (dono cofre : Nat) (m : Mensagem) (h : paraSacar dono cofre m ≠ []) :
+    leMensagem (paraSacar dono cofre m) = some m ∧ aprovaSaque dono cofre m = true := by
+  unfold paraSacar at h ⊢
+  cases hc : (cabe m && aprovaSaque dono cofre m)
   · simp [hc] at h
   · simp only [Bool.and_eq_true] at hc
     simp [hc.2, so_um_jeito_de_ler m hc.1]

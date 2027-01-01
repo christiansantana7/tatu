@@ -1,8 +1,8 @@
 # Tatu
 
-A Chrome extension. You press the Buy and Sell of Axiom or GMGN, and the order goes out by another route, without their 1% fee.
+A Chrome extension. You press the Buy and Sell of Axiom or GMGN, and the order goes out by another route. Tatu takes the same 1% and gives 80% of it back.
 
-**Get it at [tatu.run](https://tatu.run).** If Tatu takes a fee, the site says how much and the extension shows it before you pay.
+**Get it at [tatu.run](https://tatu.run).** The site and the extension say what comes back and what you pay, before you pay it.
 
 Tatu is Portuguese for armadillo: it goes under the toll.
 
@@ -21,11 +21,35 @@ Install it, open any coin on Axiom and look at Token Info:
 - **Proxima**: wallets run through Proxima, a tool that launches and trades with many wallets at once. It takes a cut of every trade in a separate payment, to an address only that wallet uses, so the proof is on chain. Tatu counts a wallet only when that payment closes to the last lamport. Some of those wallets may be traders, not the launcher. When nothing shows up, nothing was proven, which is not the same as clean.
 - **Hidden hand**: many wallets, one hand. It only shows up when the chain proves it: a wallet sold, and the money went straight into an account that belonged to the next one, which bought the coin with it. Every bubble on the map opens its transaction. When nothing shows up, nothing was proven, which is not the same as clean.
 
-The key is only needed to skip the 1%.
+The key is only needed to trade through Tatu.
+
+## Cashback
+
+1% leaves each order, and most of it is yours.
+
+- Your part goes straight to a vault on chain, inside the order itself. The vault is an address made from your own wallet, so only your key takes money out of it. We never hold it.
+- Orders take turns. One order pays your vault, another pays Tatu, and the count stays on your computer. What stays with us never goes above the share you were shown. That is proven in Lean, and your key refuses to sign anything else.
+- It waits there until you press Claim on the Tatu icon. No minimum, no deadline. In Settings, Cashback, you can have it claimed by itself every time it reaches the amount you pick. Neither goes through our server. The network charges 0.00001 SOL for each claim.
+- A claim empties the vault, and Solana closes empty accounts. An order too small to open it again goes out with no fee at all. Today that is anything under 0.033 SOL.
+- No Tatu anymore? The Solana CLI opens the vault with your key:
+
+```
+solana transfer YOUR_WALLET ALL --from your-key.json --fee-payer your-key.json \
+  --derived-address-seed tatu-cashback \
+  --derived-address-program-id 11111111111111111111111111111111
+```
+
+## Send it to a friend
+
+Every wallet has its own link, ready on the Tatu icon. Nobody signs up. The link is made from the address of your cashback vault, so it is the same after you reinstall.
+
+- Of the 1% of whoever comes by it, 80% goes back to them, 10% drops into your vault and 10% stays with Tatu. That is the split today, and the extension always shows the current one.
+- Our server only learns the address of your vault when you press Copy. It keeps that and nothing else, to know where your part goes.
+- Using your own link does not count. To check that, a copy that came by a link tells the server its own vault addresses. The server compares them and does not keep them.
 
 ## On GMGN
 
-Click the icon and choose "Use it on GMGN too": Chrome asks for that one site. The green label shows up on Instant Trade and on the trade panel, for Solana coins. Limit orders, strategies, paying with USDC and other chains stay with GMGN, and the label says so. The orders come from the wallets you select there, so each one needs its key here. GMGN lets you download a key only once: keep the file.
+Click the icon and choose "Use it on GMGN too". The next page says what GMGN's terms say, and then Chrome asks for that one site. The green label shows up on Instant Trade and on the trade panel, for Solana coins. Limit orders, strategies, paying with USDC and other chains stay with GMGN, and the label says so. The orders come from the wallets you select there, so each one needs its key here. GMGN lets you download a key only once: keep the file.
 
 ## The key is yours, and only yours
 
@@ -52,7 +76,7 @@ Prices, balances and holders are read by your own browser, straight from the Sol
 - `src/ext`: the extension.
 - `testes/cofre-dentro.mjs`: tests the vault from the inside. Run it with `node testes/cofre-dentro.mjs`, nothing to install.
 - `testes/confere-servidor.mjs`: hands the extension bad orders, as a hacked server would, and checks that none gets signed.
-- `prova/`: the parts that touch money, written and proven in Lean 4. What your key signs comes out of there: only you sign, the swap never takes more than you pressed, and SOL only goes to your own account, our fee wallet or a known tip address. `prova/README.md` says what is proven, what is not, and how to check it yourself.
+- `prova/`: the parts that touch money, written and proven in Lean 4. What your key signs comes out of there: only you sign, the swap never takes more than you pressed, and SOL only goes to your own account, your own cashback vault, our fee wallet or a known tip address. `prova/README.md` says what is proven, what is not, and how to check it yourself.
 
 The names in the code and its comments are in Portuguese.
 

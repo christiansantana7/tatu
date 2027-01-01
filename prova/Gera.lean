@@ -11,12 +11,12 @@ open Lean Meta
 /-- o que vai para o JavaScript, e com que nome. A ordem importa: cada um só usa os de cima -/
 def LISTA : List (Name × String) := ((["SISTEMA", "CALCULO", "CONTAS", "TOKEN", "TOKEN22", "PUMP", "AMM", "JUPITER", "METEORA", "NINGUEM", "REDE"].map fun s => (Name.mkStr `Tatu s, s)) ++ [
   (``Tatu.semTaxa, "semTaxa"), (``Tatu.compra, "compraNoPool"), (``Tatu.bruto, "vendaBruta"), (``Tatu.venda, "vendaNoPool"), (``Tatu.compraCurva, "compraNaCurva"),
-  (``Tatu.minimo, "minimoAceito"), (``Tatu.aceita, "taxaAceita"), (``Tatu.casa, "taxaDaCasa"), (``Tatu.abre, "abreOg"), (``Tatu.livre, "livre"), (``Tatu.julga, "julga")]) ++
-  (["quem", "conta", "numero", "transfere", "transferido", "paraEmbrulho", "paraCasa", "paraGorjeta", "entraNaPump", "comValor", "semValor", "entraFora", "pedeCalculo", "precoCalculo", "soma", "prioridade", "conhecida", "aprova",
-    "curto", "bytes32", "escrevePasso", "escreveTabela", "escreve", "byte", "endereco", "cabe", "paraAssinar"].map fun s => (Name.mkStr `Tatu s, s))
+  (``Tatu.minimo, "minimoAceito"), (``Tatu.aceita, "taxaAceita"), (``Tatu.casa, "taxaDaCasa"), (``Tatu.SAI, "SAI"), (``Tatu.nossaVez, "nossaVez"), (``Tatu.abre, "abreOg"), (``Tatu.livre, "livre"), (``Tatu.julga, "julga")]) ++
+  (["quem", "conta", "numero", "transfere", "transferido", "paraEmbrulho", "paraCofre", "paraCasa", "paraGorjeta", "entraNaPump", "comValor", "semValor", "entraFora", "pedeCalculo", "precoCalculo", "soma", "prioridade", "conhecida", "aprova",
+    "curto", "bytes32", "escrevePasso", "escreveTabela", "escreve", "byte", "endereco", "cabe", "paraAssinar", "PRESSA", "passoDeSaque", "aprovaSaque", "paraSacar"].map fun s => (Name.mkStr `Tatu s, s))
 
 /-- o que sai com `export`: o resto é peça interna -/
-def FORA : List String := ["semTaxa", "compraNoPool", "vendaBruta", "vendaNoPool", "compraNaCurva", "minimoAceito", "taxaAceita", "taxaDaCasa", "abreOg", "livre", "julga", "aprova", "cabe", "escreve", "paraAssinar", "NINGUEM", "SISTEMA", "CALCULO", "CONTAS", "TOKEN", "TOKEN22", "PUMP", "AMM", "JUPITER", "METEORA"]
+def FORA : List String := ["semTaxa", "compraNoPool", "vendaBruta", "vendaNoPool", "compraNaCurva", "minimoAceito", "taxaAceita", "taxaDaCasa", "SAI", "nossaVez", "abreOg", "livre", "julga", "aprova", "cabe", "escreve", "paraAssinar", "aprovaSaque", "paraSacar", "NINGUEM", "SISTEMA", "CALCULO", "CONTAS", "TOKEN", "TOKEN22", "PUMP", "AMM", "JUPITER", "METEORA"]
 
 def nomeJs (n : Name) : Option String := (LISTA.find? (·.1 == n)).map (·.2)
 

@@ -35,10 +35,14 @@ export const vendaNoPool = (B, Q, taxa, t) => menos(vendaBruta(B, Q, t), div((ve
 export const compraNaCurva = (B, Q, R, taxa, l) => menor(compraNoPool(B, Q, taxa, l), R);
 // o mínimo que a pessoa aceita receber; `c` são centésimos de por cento: 85% = 8500
 export const minimoAceito = (v, c) => div((v * c), 10000n);
-// o que a extensão aceita do servidor como taxa: nunca mais de 25, venha o que vier
+// a parte que fica com a gente, em centésimos de por cento do que a pessoa opera: nunca mais de 25, mande o servidor o que mandar
 export const taxaAceita = (bps) => menor(25n, bps);
-// a nossa taxa sobre a ordem
+// uma taxa sobre a ordem
 export const taxaDaCasa = (bps, l) => div((l * bps), 10000n);
+// quanto sai de cada ordem: 1%. Vai inteiro para um lugar só, o cofre da pessoa ou a nossa parte
+export const SAI = 100n;
+// Esta ordem pode ser a nossa? `cobrado` é tudo o que já saiu em taxa desta carteira, `nosso` é o que disso ficou com a gente, e `bps` é a parte que a pessoa viu. Só pode se, contando com ela, a nossa parte continuar dentro do combinado
+export const nossaVez = (bps, cobrado, nosso, taxa) => (((nosso + taxa) * SAI) <= (taxaAceita(bps) * (cobrado + taxa)));
 // a moeda que o clique na OG abre; vazio = nenhuma
 export const abreOg = (p) => (((((p.temOg && !p.ehOg) && p.outraTitular) && (p.outra !== "")) && (p.outra !== p.aberta)) ? p.outra : "");
 // nenhum aperto em curso
@@ -56,8 +60,9 @@ const transfere = (m, p) => ((quem(m, p.programa) === SISTEMA) && iguais(p.dados
 // quanto SOL esta instrução transfere, para quem quer que seja
 const transferido = (m, p) => (transfere(m, p) ? numero(p.dados, 4n, 8n) : 0n);
 const paraEmbrulho = (o, m, p) => ((conta(m, p, 1n) === o.embrulho) ? transferido(m, p) : 0n);
-const paraCasa = (o, m, p) => (((conta(m, p, 1n) !== o.embrulho) && (conta(m, p, 1n) === o.casa)) ? transferido(m, p) : 0n);
-const paraGorjeta = (o, m, p) => (((conta(m, p, 1n) !== o.embrulho) && (conta(m, p, 1n) !== o.casa)) ? transferido(m, p) : 0n);
+const paraCofre = (o, m, p) => (((conta(m, p, 1n) !== o.embrulho) && (conta(m, p, 1n) === o.cofre)) ? transferido(m, p) : 0n);
+const paraCasa = (o, m, p) => ((((conta(m, p, 1n) !== o.embrulho) && (conta(m, p, 1n) !== o.cofre)) && (conta(m, p, 1n) === o.casa)) ? transferido(m, p) : 0n);
+const paraGorjeta = (o, m, p) => ((((conta(m, p, 1n) !== o.embrulho) && (conta(m, p, 1n) !== o.cofre)) && (conta(m, p, 1n) !== o.casa)) ? transferido(m, p) : 0n);
 // quanto entra numa troca da pump ou da PumpSwap
 const entraNaPump = (m, p) => (((quem(m, p.programa) === PUMP) || (quem(m, p.programa) === AMM)) ? numero(p.dados, 8n, 8n) : 0n);
 // na Jupiter, o valor fica a 19 bytes do fim; quando ela troca só o que a venda trouxe, não há valor escrito
@@ -71,9 +76,9 @@ const soma = (m, f) => m.passos.map(f).reduce((a, b) => a + b, 0n);
 // o que a prioridade custa, em lamports, arredondado para cima
 const prioridade = (m) => div(((soma(m, (p) => pedeCalculo(m, p)) * soma(m, (p) => precoCalculo(m, p))) + 999999n), 1000000n);
 // A instrução é de um dos tipos que uma ordem pode ter? Quem recebe SOL tem de estar escrito por extenso: destino escondido em tabela não passa.
-const conhecida = (o, m, p) => (((((((((((((transfere(m, p) && (BigInt(p.dados.length) === 12n)) && (BigInt(p.contas.length) === 2n)) && (conta(m, p, 0n) === o.dono)) && (conta(m, p, 1n) !== NINGUEM)) && (((conta(m, p, 1n) === o.embrulho) || (conta(m, p, 1n) === o.casa)) || o.gorjetas.includes(conta(m, p, 1n)))) || (((quem(m, p.programa) === SISTEMA) && iguais(p.dados, [4n, 0n, 0n, 0n])) && (conta(m, p, 2n) === o.dono))) || ((quem(m, p.programa) === CALCULO) && ((iguais(p.dados.slice(0, Number(1n)), [2n]) && (BigInt(p.dados.length) === 5n)) || (iguais(p.dados.slice(0, Number(1n)), [3n]) && (BigInt(p.dados.length) === 9n))))) || ((((quem(m, p.programa) === CONTAS) && iguais(p.dados, [1n])) && (conta(m, p, 0n) === o.dono)) && (conta(m, p, 2n) === o.dono))) || (((quem(m, p.programa) === TOKEN) || (quem(m, p.programa) === TOKEN22)) && ((((iguais(p.dados, [9n]) && (BigInt(p.contas.length) === 3n)) && (conta(m, p, 1n) === o.dono)) && (conta(m, p, 2n) === o.dono)) || (iguais(p.dados, [17n]) && (conta(m, p, 0n) === o.embrulho))))) || (quem(m, p.programa) === PUMP)) || (quem(m, p.programa) === AMM)) || (quem(m, p.programa) === METEORA)) || ((quem(m, p.programa) === JUPITER) && (comValor(p) || semValor(p))));
+const conhecida = (o, m, p) => (((((((((((((transfere(m, p) && (BigInt(p.dados.length) === 12n)) && (BigInt(p.contas.length) === 2n)) && (conta(m, p, 0n) === o.dono)) && (conta(m, p, 1n) !== NINGUEM)) && ((((conta(m, p, 1n) === o.embrulho) || (conta(m, p, 1n) === o.cofre)) || (conta(m, p, 1n) === o.casa)) || o.gorjetas.includes(conta(m, p, 1n)))) || (((quem(m, p.programa) === SISTEMA) && iguais(p.dados, [4n, 0n, 0n, 0n])) && (conta(m, p, 2n) === o.dono))) || ((quem(m, p.programa) === CALCULO) && ((iguais(p.dados.slice(0, Number(1n)), [2n]) && (BigInt(p.dados.length) === 5n)) || (iguais(p.dados.slice(0, Number(1n)), [3n]) && (BigInt(p.dados.length) === 9n))))) || ((((quem(m, p.programa) === CONTAS) && iguais(p.dados, [1n])) && (conta(m, p, 0n) === o.dono)) && (conta(m, p, 2n) === o.dono))) || (((quem(m, p.programa) === TOKEN) || (quem(m, p.programa) === TOKEN22)) && ((((iguais(p.dados, [9n]) && (BigInt(p.contas.length) === 3n)) && (conta(m, p, 1n) === o.dono)) && (conta(m, p, 2n) === o.dono)) || (iguais(p.dados, [17n]) && (conta(m, p, 0n) === o.embrulho))))) || (quem(m, p.programa) === PUMP)) || (quem(m, p.programa) === AMM)) || (quem(m, p.programa) === METEORA)) || ((quem(m, p.programa) === JUPITER) && (comValor(p) || semValor(p))));
 // só a pessoa assina; toda instrução é conhecida; e nada passa do que ela mandou
-export const aprova = (o, m) => (((((((((m.assinam === 1n) && (m.assinamLendo === 0n)) && (quem(m, 0n) === o.dono)) && (o.dono !== NINGUEM)) && m.passos.every((p) => conhecida(o, m, p))) && (soma(m, (p) => paraEmbrulho(o, m, p)) <= o.valor)) && (soma(m, (p) => paraCasa(o, m, p)) <= taxaDaCasa(25n, o.base))) && (((soma(m, (p) => paraGorjeta(o, m, p)) + prioridade(m)) + REDE) <= o.envio)) && ((o.par === 0n) ? ((soma(m, (p) => entraNaPump(m, p)) + soma(m, (p) => entraFora(m, p))) <= (o.valor + o.moedas)) : ((soma(m, (p) => entraNaPump(m, p)) <= o.par) && (soma(m, (p) => entraFora(m, p)) <= o.valor))));
+export const aprova = (o, m) => ((((((((((m.assinam === 1n) && (m.assinamLendo === 0n)) && (quem(m, 0n) === o.dono)) && (o.dono !== NINGUEM)) && m.passos.every((p) => conhecida(o, m, p))) && (soma(m, (p) => paraEmbrulho(o, m, p)) <= o.valor)) && ((soma(m, (p) => paraCofre(o, m, p)) + soma(m, (p) => paraCasa(o, m, p))) <= taxaDaCasa(SAI, o.base))) && ((soma(m, (p) => paraCasa(o, m, p)) === 0n) || nossaVez(o.parte, o.cobrado, o.nosso, soma(m, (p) => paraCasa(o, m, p))))) && (((soma(m, (p) => paraGorjeta(o, m, p)) + prioridade(m)) + REDE) <= o.envio)) && ((o.par === 0n) ? ((soma(m, (p) => entraNaPump(m, p)) + soma(m, (p) => entraFora(m, p))) <= (o.valor + o.moedas)) : ((soma(m, (p) => entraNaPump(m, p)) <= o.par) && (soma(m, (p) => entraFora(m, p)) <= o.valor))));
 // tamanho de lista, em um ou dois bytes
 const curto = (n) => ((n < 128n) ? [n] : [(resto(n, 128n) + 128n), div(n, 128n)]);
 // um endereço em 32 bytes, do maior para o menor
@@ -87,3 +92,10 @@ const endereco = (n) => (n < NINGUEM);
 export const cabe = (m) => (((((((byte(m.assinam) && byte(m.assinamLendo)) && byte(m.lendo)) && m.chaves.every((n) => endereco(n))) && endereco(m.bloco)) && m.passos.every((p) => ((byte(p.programa) && p.contas.every((n) => byte(n))) && p.dados.every((n) => byte(n))))) && m.tabelas.every((t) => ((endereco(t.chave) && t.grava.every((n) => byte(n))) && t.le.every((n) => byte(n))))) && (BigInt(escreve(m).length) < 1168n));
 // os bytes para a chave assinar. Vazio: a ordem não passou, e nada é assinado
 export const paraAssinar = (o, m) => ((cabe(m) && aprova(o, m)) ? escreve(m) : []);
+// o máximo que um saque gasta de prioridade, em lamports
+const PRESSA = 20000n;
+// tirar do cofre para a carteira dela, ou uma das duas instruções de cálculo
+const passoDeSaque = (dono, cofre, m, p) => (((((((quem(m, p.programa) === SISTEMA) && iguais(p.dados.slice(0, Number(4n)), [11n, 0n, 0n, 0n])) && (BigInt(p.contas.length) === 3n)) && (conta(m, p, 0n) === cofre)) && (conta(m, p, 1n) === dono)) && (conta(m, p, 2n) === dono)) || ((quem(m, p.programa) === CALCULO) && ((iguais(p.dados.slice(0, Number(1n)), [2n]) && (BigInt(p.dados.length) === 5n)) || (iguais(p.dados.slice(0, Number(1n)), [3n]) && (BigInt(p.dados.length) === 9n)))));
+export const aprovaSaque = (dono, cofre, m) => (((((((m.assinam === 1n) && (m.assinamLendo === 0n)) && (quem(m, 0n) === dono)) && (dono !== NINGUEM)) && (cofre !== NINGUEM)) && m.passos.every((p) => passoDeSaque(dono, cofre, m, p))) && (prioridade(m) <= PRESSA));
+// os bytes de um saque do cofre. Vazio: não passou, e nada é assinado
+export const paraSacar = (dono, cofre, m) => ((cabe(m) && aprovaSaque(dono, cofre, m)) ? escreve(m) : []);

@@ -38,8 +38,10 @@ structure Ordem where
   dono : Nat
   /-- a conta de SOL embrulhado dela -/
   embrulho : Nat
-  /-- para onde vai a nossa taxa -/
+  /-- para onde vai a nossa parte da taxa -/
   casa : Nat
+  /-- o cofre de cashback dela: um endereço que só a chave dela abre -/
+  cofre : Nat
   /-- os endereços conhecidos de gorjeta -/
   gorjetas : List Nat
   /-- na compra, quantos lamports ela apertou; na venda, zero -/
@@ -50,8 +52,14 @@ structure Ordem where
   par : Nat
   /-- gorjeta, prioridade e taxa da rede que a tela mostrou -/
   envio : Nat
-  /-- sobre quanto a nossa taxa é cobrada -/
+  /-- sobre quanto a taxa é cobrada -/
   base : Nat
+  /-- tudo o que já saiu em taxa desta carteira -/
+  cobrado : Nat
+  /-- quanto disso ficou com a gente -/
+  nosso : Nat
+  /-- a parte que a pessoa viu que fica com a gente, em centésimos de por cento do que ela opera -/
+  parte : Nat
 
 /-! Ler a ordem. -/
 
@@ -66,8 +74,9 @@ def transfere (m : Mensagem) (p : Passo) : Bool := quem m p.programa == SISTEMA 
 /-- quanto SOL esta instrução transfere, para quem quer que seja -/
 def transferido (m : Mensagem) (p : Passo) : Nat := if transfere m p then numero p.dados 4 8 else 0
 def paraEmbrulho (o : Ordem) (m : Mensagem) (p : Passo) : Nat := if conta m p 1 == o.embrulho then transferido m p else 0
-def paraCasa (o : Ordem) (m : Mensagem) (p : Passo) : Nat := if conta m p 1 != o.embrulho && conta m p 1 == o.casa then transferido m p else 0
-def paraGorjeta (o : Ordem) (m : Mensagem) (p : Passo) : Nat := if conta m p 1 != o.embrulho && conta m p 1 != o.casa then transferido m p else 0
+def paraCofre (o : Ordem) (m : Mensagem) (p : Passo) : Nat := if conta m p 1 != o.embrulho && conta m p 1 == o.cofre then transferido m p else 0
+def paraCasa (o : Ordem) (m : Mensagem) (p : Passo) : Nat := if conta m p 1 != o.embrulho && conta m p 1 != o.cofre && conta m p 1 == o.casa then transferido m p else 0
+def paraGorjeta (o : Ordem) (m : Mensagem) (p : Passo) : Nat := if conta m p 1 != o.embrulho && conta m p 1 != o.cofre && conta m p 1 != o.casa then transferido m p else 0
 /-- quanto entra numa troca da pump ou da PumpSwap -/
 def entraNaPump (m : Mensagem) (p : Passo) : Nat := if quem m p.programa == PUMP || quem m p.programa == AMM then numero p.dados 8 8 else 0
 /-- na Jupiter, o valor fica a 19 bytes do fim; quando ela troca só o que a venda trouxe, não há valor escrito -/
@@ -88,7 +97,7 @@ def prioridade (m : Mensagem) : Nat := (soma m (pedeCalculo m) * soma m (precoCa
 
 /-- A instrução é de um dos tipos que uma ordem pode ter? Quem recebe SOL tem de estar escrito por extenso: destino escondido em tabela não passa. -/
 def conhecida (o : Ordem) (m : Mensagem) (p : Passo) : Bool :=
-  (transfere m p && p.dados.length == 12 && p.contas.length == 2 && conta m p 0 == o.dono && conta m p 1 != NINGUEM && (conta m p 1 == o.embrulho || conta m p 1 == o.casa || o.gorjetas.contains (conta m p 1)))
+  (transfere m p && p.dados.length == 12 && p.contas.length == 2 && conta m p 0 == o.dono && conta m p 1 != NINGUEM && (conta m p 1 == o.embrulho || conta m p 1 == o.cofre || conta m p 1 == o.casa || o.gorjetas.contains (conta m p 1)))
   || (quem m p.programa == SISTEMA && p.dados == [4, 0, 0, 0] && conta m p 2 == o.dono)
   || (quem m p.programa == CALCULO && ((p.dados.take 1 == [2] && p.dados.length == 5) || (p.dados.take 1 == [3] && p.dados.length == 9)))
   || (quem m p.programa == CONTAS && p.dados == [1] && conta m p 0 == o.dono && conta m p 2 == o.dono)
@@ -104,7 +113,8 @@ def aprova (o : Ordem) (m : Mensagem) : Bool :=
   m.assinam == 1 && m.assinamLendo == 0 && quem m 0 == o.dono && o.dono != NINGUEM
   && m.passos.all (conhecida o m)
   && Nat.ble (soma m (paraEmbrulho o m)) o.valor
-  && Nat.ble (soma m (paraCasa o m)) (casa 25 o.base)
+  && Nat.ble (soma m (paraCofre o m) + soma m (paraCasa o m)) (casa SAI o.base)
+  && (soma m (paraCasa o m) == 0 || nossaVez o.parte o.cobrado o.nosso (soma m (paraCasa o m)))
   && Nat.ble (soma m (paraGorjeta o m) + prioridade m + REDE) o.envio
   && (if o.par == 0 then Nat.ble (soma m (entraNaPump m) + soma m (entraFora m)) (o.valor + o.moedas)
       else Nat.ble (soma m (entraNaPump m)) o.par && Nat.ble (soma m (entraFora m)) o.valor)
@@ -132,5 +142,19 @@ def cabe (m : Mensagem) : Bool :=
 
 /-- os bytes para a chave assinar. Vazio: a ordem não passou, e nada é assinado -/
 def paraAssinar (o : Ordem) (m : Mensagem) : List Nat := if cabe m && aprova o m then escreve m else []
+
+/-! O cofre de cashback. Tirar de lá só tem um destino: a carteira da própria pessoa. -/
+
+/-- o máximo que um saque gasta de prioridade, em lamports -/
+def PRESSA : Nat := 20000
+/-- tirar do cofre para a carteira dela, ou uma das duas instruções de cálculo -/
+def passoDeSaque (dono cofre : Nat) (m : Mensagem) (p : Passo) : Bool :=
+  (quem m p.programa == SISTEMA && p.dados.take 4 == [11, 0, 0, 0] && p.contas.length == 3 && conta m p 0 == cofre && conta m p 1 == dono && conta m p 2 == dono)
+  || (quem m p.programa == CALCULO && ((p.dados.take 1 == [2] && p.dados.length == 5) || (p.dados.take 1 == [3] && p.dados.length == 9)))
+def aprovaSaque (dono cofre : Nat) (m : Mensagem) : Bool :=
+  m.assinam == 1 && m.assinamLendo == 0 && quem m 0 == dono && dono != NINGUEM && cofre != NINGUEM
+  && m.passos.all (passoDeSaque dono cofre m) && Nat.ble (prioridade m) PRESSA
+/-- os bytes de um saque do cofre. Vazio: não passou, e nada é assinado -/
+def paraSacar (dono cofre : Nat) (m : Mensagem) : List Nat := if cabe m && aprovaSaque dono cofre m then escreve m else []
 
 end Tatu

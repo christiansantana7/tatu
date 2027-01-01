@@ -2,7 +2,7 @@
 // tipo: numero | lista | ordem | escolha | sim | texto | tecla | cor. Nada do que a pessoa ve nem do que a ordem faz fica fora desta lista.
 // guarda: protege o dinheiro, entao so muda na pagina da extensao. O painel roda dentro do site e nao consegue mudar.
 // comum: o grupo vale para todos os perfis, ate a pessoa separar.
-import { taxaAceita } from './provado.js';
+import { SAI, taxaAceita } from './provado.js';
 const n = (id, nome, padrao, min, max, un, ajuda, mais) => ({ id, nome, tipo: 'numero', padrao, min, max, un, ajuda, ...mais });
 const sim = (id, nome, padrao, ajuda, mais) => ({ id, nome, tipo: 'sim', padrao, ajuda, ...mais });
 const lista = (id, nome, padrao, min, max, un, ajuda, mais) => ({ id, nome, tipo: 'lista', padrao, min, max, un, ajuda, ...mais });
@@ -42,7 +42,7 @@ export const GRUPOS = [
     n('prioridade_sol', 'Priority fee', 0.0001, 0, 1, 'SOL', 'Goes to the validator, on top of the tip.'),
     ...Object.entries(CAMINHOS).flatMap(([id, c]) => [sim(`${id}_ligado`, c.nome, c.minimo < 0.001, `Minimum tip: ${c.minimo.toLocaleString('en-US', { maximumFractionDigits: 6 })} SOL.`, { junto: `${id}_gorjeta` }), n(`${id}_gorjeta`, `${c.nome} tip`, c.minimo, c.minimo, 1, 'SOL', '', { dentro: true })]),
     sim('envio_rede', 'Also send through the regular network', true, 'No tip. It is the backup if a route refuses.'), sim('simula_antes', 'Check on the network before sending', true, 'Holds back an order that would fail. It runs when the coin opens, so a press almost never waits.'),
-    sim('marca_mev', 'MEV protection', true, 'A free mark on every order: Jito refuses any bundle that puts someone in front of you. MEV Mode on your Axiom preset goes further.'),
+    sim('marca_mev', 'MEV protection', true, 'A free mark on every order: Jito refuses any bundle that puts someone in front of you. MEV Mode on your preset, on Axiom or GMGN, goes further.'),
     esc('envio_regiao', 'Server region', 'auto', REGIOES),
     esc('leitura', 'Read the chain through', 'auto', [['auto', 'Automatic'], ['propria', 'My own connection'], ['servidor', 'Tatu server']], 'Prices, balances and holders. With your own connection they come straight from the network to your browser, and nobody shares your limit. Orders always go out through the Tatu server.'),
     n('reenvio_ms', 'Resend every', 400, 0, 5000, 'ms', '0 turns it off.'), n('reenvio_vezes', 'Resend up to', 5, 0, 20, 'times'),
@@ -57,7 +57,7 @@ export const GRUPOS = [
     ordem('rodape_itens', 'Footer', ['curva', 'barra', 'sol', 'saldo', 'posicoes'], [['curva', 'How full the curve is', 'Curve'], ['barra', 'Curve bar', 'Bar'], ['sol', 'SOL in the market', 'SOL'], ['saldo', 'Wallet balance', 'Balance'], ['placar', 'Sell results', 'Result'], ['posicoes', 'Other open coins', 'Positions']]),
     esc('painel_minimiza', 'Minimizes to', 'faixa', [['faixa', 'Strip with the buttons'], ['mini', 'Result only']]),
     n('painel_largura', 'Width', 300, 220, 600, 'px', '', { passo: 10 }), n('painel_letra', 'Text size', 12, 10, 18, 'px'), n('painel_opacidade', 'Opacity', 100, 30, 100, '%', '', { passo: 5 }),
-    esc('painel_encaixe', 'On Axiom', 'nativo', [['nativo', 'On its own buttons'], ['cima', 'Block above the trade box'], ['lugar', 'Block in place of the trade box'], ['baixo', 'Block below the trade box'], ['solto', 'Floating window']], 'On its own buttons, you press Axiom\'s Buy and Sell, and the order goes out through our route.'),
+    esc('painel_encaixe', 'Where you press', 'nativo', [['nativo', 'Their own buttons'], ['cima', 'Block above the trade box'], ['lugar', 'Block in place of the trade box'], ['baixo', 'Block below the trade box'], ['solto', 'Floating window']], 'You press the Buy and Sell of Axiom or GMGN, and the order goes out by our route.'),
     esc('painel_tema', 'Colors', 'site', [['site', 'Axiom'], ['escuro', 'Dark'], ['preto', 'Black'], ['claro', 'Light']], 'Axiom follows the theme you use there.'),
     esc('painel_canto', 'Screen corner', 'esq_baixo', [['esq_baixo', 'Bottom left'], ['esq_cima', 'Top left'], ['dir_baixo', 'Bottom right'], ['dir_cima', 'Top right']], 'You can also drag it by the header.'),
     sim('painel_trava', 'Lock in place', false, 'Keeps you from dragging it by accident.'), sim('painel_botao', 'Button on Axiom\'s bar', true, 'Shows and hides the panel.'), n('atualiza_ms', 'Check the price every', 1000, 300, 60000, 'ms', 'The price already arrives the moment it changes. This is only the backup.'),
@@ -76,9 +76,9 @@ export const GRUPOS = [
     esc('dev_conta', 'What counts as the dev', 'junto', [['junto', 'The deployer and whoever bought in the same block'], ['so', 'Only the deployer wallet']], 'Whoever buys in the launch block may be the dev with other wallets, or a bot.'),
     n('dev_mau', 'Dev in red from', 5, 0, 100, '%'), n('maiores_mau', 'Top holders in red from', 40, 0, 100, '%', '', { passo: 5 }),
   ] },
-  { id: 'nativo', nome: 'Inside Axiom', comum: true, campos: [
-    sim('nativo_ligado', 'Tatu on Axiom\'s buttons', true, 'When off, the buttons go back to being Axiom\'s only, with its fee.'),
-    sim('nativo_treino', 'Practice on Axiom\'s buttons', false, 'With the extension in practice, Axiom\'s Buy and Sell stop spending. When off, they stay Axiom\'s during practice, so you never miss a real exit.'),
+  { id: 'nativo', nome: 'Axiom and GMGN', comum: true, campos: [
+    sim('nativo_ligado', 'Tatu on the Buy and Sell', true, 'When off, the buttons go back to Axiom and GMGN, with their 1%.'),
+    sim('nativo_treino', 'Practice on the Buy and Sell', false, 'With the extension in practice, the Buy and Sell of Axiom and GMGN stop spending. When off, they stay theirs during practice, so you never miss a real exit.'),
     esc('nativo_gorjeta', 'Network cost of each order', 'tamanho', [['tamanho', 'Sized to the order'], ['preset', 'Always the preset']], 'Sized to the order: pays up to 0.35% of it, which is what landing one block earlier is worth, never above the preset.'),
     esc('nativo_turbo', 'P3 is Turbo', 'briga', [['briga', 'Full tip in a fight'], ['sempre', 'Full tip always'], ['nao', 'Off']], 'With Axiom on P3, the order pays the whole priority and bribe you set there when other people are trading the same coin right now. With nobody around, it goes out cheap.'),
     sim('nativo_pnl', 'Net PnL in your pocket', true, 'With the coin fee and the network cost of the exit already taken out.'), sim('nativo_pct', 'Buy in % of balance', true, 'In Instant Trade, the small arrow next to SOL gets a % option.'),
@@ -115,6 +115,7 @@ export const GRUPOS = [
     sim('atalhos_ligados', 'Use keyboard shortcuts', false), ...[1, 2, 3, 4, 5, 6].map((i) => tecla(`tecla_compra_${i}`, `Buy button ${i}`, i < 5 ? `Alt+${i}` : '')), ...[1, 2, 3, 4].map((i) => tecla(`tecla_venda_${i}`, `Sell button ${i}`)),
     tecla('tecla_vende', 'Sell all', 'Alt+0'), tecla('tecla_inicial', 'Sell the initial'), tecla('tecla_perfil', 'Next profile'), tecla('tecla_pesquisa', 'Open and close the research'), tecla('tecla_forma', 'Minimize and open'), tecla('tecla_esconde', 'Show and hide the panel'),
   ] },
+  { id: 'cashback', nome: 'Cashback', comum: true, campos: [sim('cashback_auto', 'Claim it by itself', false, 'Off, you claim with one click. It waits in a vault that only your key opens: no minimum, no deadline. The network charges 0.00001 SOL for each claim.'), n('cashback_cada', 'Every time it reaches', 0.05, 0.005, 10, 'SOL', '', { passo: 0.01 }), sim('cashback_icone', 'Show the amount on the icon', true, 'So you remember to claim.')] },
   { id: 'conexao', nome: 'Connection', comum: true, campos: [lista('sites', 'Sites where the panel opens', ['axiom.trade', 'dexscreener.com', 'x.com'], null, null, '', '', G), texto('rpc', 'Your own RPC', '', 'If filled in, real orders also go out through it.', G), texto('servidor', 'Sending server', '', 'Empty uses ours.', G)] },
 ];
 export const CAMPOS = Object.fromEntries(GRUPOS.flatMap((g) => g.campos.map((c) => [c.id, c])));
@@ -178,12 +179,16 @@ export function custoEnvio(cfg) {
   const g = ligados(cfg).map((id) => cfg[`${id}_gorjeta`]); const gorjeta = cfg.envio_gorjeta === 'todos' ? g.reduce((a, b) => a + b, 0) : Math.max(...g);
   return gorjeta + cfg.prioridade_sol + 0.000005;
 }
-// Taxa do grupo: um pedaco de cada ordem de quem entrou por convite vai para quem mantem o servidor. O convite e a tela de ligar dizem quanto e o que ela paga, antes da primeira ordem. A carteira e o tamanho vem do servidor, mas o teto fica aqui dentro: nem um servidor invadido cobra mais que 0,25%.
-export const casaBoa = (x) => (x && Number.isInteger(x.bps) && x.bps > 0 && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.carteira || '') ? { carteira: x.carteira, bps: Number(taxaAceita(BigInt(x.bps))) } : null);
-export const taxaCasa = (cfg, sol) => (cfg.casa ? (sol * cfg.casa.bps) / 10000 : 0); export const casaTxt = (bps) => `${((bps || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+// A taxa (01/01/2027, "Vamos em 80/10/10"): sai 1% de cada ordem, e quase tudo volta para a propria pessoa, como cashback. `casa.bps` e o que NAO volta, em centesimos de % do que ela opera: 20 quer dizer que 20% do 1% fica conosco, ou 0,20% no fim. A carteira e a parte vem do servidor, mas o teto fica aqui dentro: nem um servidor invadido fica com mais de 0,25%.
+// Quem trouxe a pessoa, quando a nossa parte se reveza com ele: a parte (em %) e o nome. O preco nao muda, e a pessoa le para onde vai cada metade.
+const quemTrouxe = (x) => { const por = String(x.por || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40); return Number.isInteger(x.parte) && x.parte > 0 && x.parte <= 100 && por ? { parte: x.parte, por } : null; };
+export const casaBoa = (x) => (x && Number.isInteger(x.bps) && x.bps > 0 && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x.carteira || '') ? { carteira: x.carteira, bps: Number(taxaAceita(BigInt(x.bps))), quem: quemTrouxe(x) } : null);
+// O que sai da carteira com a ordem, e o que dela nao volta. Para caber no saldo conta o primeiro; para custo e lucro, o segundo.
+export const taxaCasa = (cfg, sol) => (cfg.casa ? (sol * Number(SAI)) / 10000 : 0); export const ficaCasa = (cfg, sol) => (cfg.casa ? (sol * cfg.casa.bps) / 10000 : 0); export const volta = (bps) => 100 - (bps || 0); export const casaTxt = (bps) => `${((bps || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
 // Quem paga essa taxa nao le "0% fee" em lugar nenhum: ali entra so o nome.
 export const semZero = (s) => String(s).replace(/\b[Tt]he 0% fee/g, 'Tatu').replace(/(?<![\d.,])0%(?: fee)?/g, 'Tatu');
-export const fraseTaxa = (bps) => `${casaTxt(bps)} of each order pays for the infrastructure that gets it in fast.`;
+const AMIGO = 'a friend'; /* o link copiado na janelinha nao tem nome */ const quemLeva = (bps, c) => (!c ? '' : ` ${c.parte === 100 ? `That ${casaTxt(bps)}` : c.parte === 50 ? `Half of that ${casaTxt(bps)}` : `${c.parte}% of that ${casaTxt(bps)}`} goes to ${c.por === AMIGO ? 'the friend who sent you' : `${c.por}, who sent you`}.`);
+export const fraseTaxa = (bps, c = null) => `1% leaves each order and ${volta(bps)}% of it comes back, so you pay ${casaTxt(bps)}.${quemLeva(bps, c)}`; export const paraQueTaxa = (bps, c = null) => `It waits in a vault that only your key opens, and you claim it with one click on the Tatu icon. You pay ${casaTxt(bps)}.${quemLeva(bps, c)}`;
 // So o que a rede exige: SOL para pagar a compra e sobrar a taxa da venda (conta de SOL embrulhado mais a rede). Sem isso a pessoa compra e nao consegue vender.
 export const PRA_VENDER = 0.002;
 export const falta = (cfg, { sol, saldo }) => (saldo !== undefined && saldo - sol - taxaCasa(cfg, sol) - custoEnvio(cfg) < PRA_VENDER ? `Not enough SOL: the wallet has ${br(Number(saldo.toFixed(4)))} SOL` : null);
